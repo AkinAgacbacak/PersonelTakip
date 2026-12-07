@@ -1,0 +1,77 @@
+# Yeni özellikler (7 Aralık 2026)
+
+Kullanıcı dördünü de seçti. Sıra küçükten büyüğe; her biri bitince test edilir ve bu belgede işaretlenir.
+
+| Sıra | Özellik | Durum |
+|---|---|---|
+| 1 | Resmî tatiller | bitti (7 Aralık 2026; 45 birim testi ve ekran testi geçti) |
+| 2 | Zimmet takibi | bitti (7 Aralık 2026) |
+| 3 | Özlük dosyası | bitti (7 Aralık 2026) |
+| 4 | Net bordro | bitti (7 Aralık 2026; toplam 71 birim testi ve ekran testi geçti) |
+
+Ortak kurallar: DevExpress ve `docs/tasarim.md` görünümü; yeni ekranlar `ModulTabani` / `ListeModulu<T>`, formlar `DuzenlemeFormu`; iş kuralları `PersonelTakip.Core` içinde ve birim testli; şema `Veritabani.Sema` içinde `IF OBJECT_ID ... CREATE` ile eklenir (var olan veri silinmez); örnek veri `OrnekVeri` ile tamamlanır.
+
+## 1. Resmî tatiller
+- Sabit tatiller: 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos, 29 Ekim. 28 Ekim yarım gün (13.00'ten sonra).
+- Dinî bayramlar yıla göre değişir: Ramazan (3 gün) ve Kurban (4 gün) bayramı, arifeleri yarım gün. Tarihler kodda yıl yıl tablo olarak tutulur; kaynağı burada yazılır.
+- Yönetici ekrandan ek tatil (ör. idari izin) ekleyebilir; tablo `Tatil`.
+- Puantaj: tatil günü "Tatil" durumudur, devamsız sayılmaz. Tatilde çalışma fazla mesai sayılır (4857, madde 47).
+- Yıllık izin tatil gününü saymaz.
+- İzin Takvimi ve Vardiya Planı tatili gösterir.
+
+Yapılan (kod: `PersonelTakip.Core/Tatil.cs`, `TatilModulu`, `TatilForm`, testler `TatilTestleri`):
+- `ResmiTatiller.Yil(yil)` sabit tatilleri her yıl, dinî bayramları 2025-2027 tablosundan üretir. Tablo dışındaki yılda yalnızca sabit tatiller gelir; yeni yıl için tabloya bir satır eklenir.
+- `TatilTakvimi` resmî tatillerle şirket tatillerini (tablo `Tatil`, yalnızca yönetici ekler/siler) birleştirir; aynı güne ikisi düşerse tam gün olan geçerlidir.
+- Puantaj: tam gün tatilde plan 0 dakikadır, gelinmezse durum "Tatil", çalışılırsa hepsi fazla mesaidir. Yarım günde plan 13.00'te biter; vardiya 13.00 veya sonra başlıyorsa gün bütünüyle tatildir. Tatil, vardiyanın başladığı güne göre belirlenir (gece vardiyası arife akşamı başlarsa normal sayılır).
+- Yıllık izin: pazar ve tam gün resmî tatil düşülür (4857, madde 56). Yarım gün arife ve şirket tatili izinden sayılır.
+- Örnek veri tam gün tatillerde giriş-çıkış üretmez. Daha önce yüklenmiş verideki 29 Ekim kayıtları silinmez; puantajda fazla mesai olarak görünür.
+
+Dinî bayram tarihleri (Diyanet takvimini aktaran haberlerden, 7 Aralık 2026 kontrolü):
+- 2026: Ramazan 20-22 Mart (arife 19 Mart), Kurban 27-30 Mayıs (arife 26 Mayıs). Kaynak: CNN Türk ve NTV 2026 resmî tatil haberleri.
+- 2027: Ramazan 9-11 Mart (arife 8 Mart), Kurban 16-19 Mayıs (arife 15 Mayıs). Kaynak: https://www.cnnturk.com/turkiye/2027-resmi-tatiller-takvimi-dini-bayramlar-resmi-tatil-gunler-ne-zaman-2027-ramazan-ve-kurban-bayrami-tarihleri-3447415 . Bir kaynak Kurban için 17-20 Mayıs yazıyor; çoğunluk 16-19.
+- 2025 (geçmiş puantaj için): Ramazan 30 Mart-1 Nisan, Kurban 6-9 Haziran.
+
+## 2. Zimmet takibi
+- Demirbaş: ad, tür (bilgisayar, telefon, araç, kart, diğer), seri no, değer, durum (depoda, zimmetli, arızalı, hurda).
+- Zimmet hareketi: demirbaş, personel, veriş tarihi, iade tarihi, açıklama. Bir demirbaş aynı anda tek kişide olur.
+- Teslim tutanağı yazdırılır (DevExpress rapor).
+- Personel kendi zimmetlerini görür. İşten ayrılırken üzerinde zimmet varsa uyarı verilir.
+
+## 3. Özlük dosyası
+- Personele iletişim, acil durum kişisi, doğum tarihi ve TC kimlik no (doğrulama algoritmasıyla) eklenir.
+- Belgeler: tür (sözleşme, diploma, sağlık raporu, kimlik, diğer), dosya, bitiş tarihi. Dosya veritabanında `VARBINARY` saklanır, 10 MB sınırı.
+- Süresi 30 gün içinde dolacak belgeler bildirim olarak düşer.
+- TC kimlik no ve belgeler yalnızca yöneticiye görünür.
+
+## 4. Net bordro
+- Brütten nete: SGK işçi payı, işsizlik sigortası işçi payı, gelir vergisi (kümülatif matrah, dilimler), damga vergisi, asgari ücret istisnası.
+- Oranlar ve dilimler yıla göre değişir; yürürlükteki 2026 değerleri resmî kaynaktan doğrulanıp tabloda tutulur, kaynak burada yazılır.
+- Bordro fişi kesintileri satır satır gösterir. İşveren maliyeti ayrı sütun.
+- Basitleştirme kalır: engellilik indirimi, AGİ benzeri eski uygulamalar ve teşvikler yok.
+
+## Yapılanlar: Zimmet, Özlük, Net bordro (7 Aralık 2026)
+
+Zimmet (`Core/Zimmet.cs`, `ZimmetModulleri.cs`, `ZimmetTutanagi.cs`, testler `ZimmetTestleri`):
+- Yalnızca "Depoda" durumundaki demirbaş zimmetlenir; iade "Depoda", arızalı iade "Arızalı" yapar. Zimmetli durumu formdan seçilemez.
+- Zimmet geçmişi olan demirbaş silinmez (Hurda yapılır). Üzerinde açık zimmet olan personel silinmez (işten ayrılma denetimi).
+- Teslim tutanağı kişinin üzerindeki bütün eşyaları tek sayfada, iki imzalı çıkarır.
+- Menü: yönetici "Özlük ve Zimmet" grubunda Demirbaşlar ve Zimmetler; personel ve şube yetkilisi "Zimmetlerim" (yalnızca kendisininki).
+
+Özlük (`Core/Ozluk.cs`, `OzlukModulleri.cs`, `OzlukFormlari.cs`, testler `OzlukTestleri`):
+- `Ozluk` tablosu personel başına bir satır; `Belge` tablosu dosyayı `VARBINARY(MAX)` saklar, 10 MB sınırı hem kodda hem `CHECK` kısıtında.
+- Liste sorgusu dosya içeriğini getirmez; içerik "Aç" veya "Farklı Kaydet" denince okunur. "Aç" dosyayı `%TEMP%\PersonelTakip\Belgeler` altına yazıp Windows'un varsayılan programıyla açar.
+- TC kimlik no algoritmayla doğrulanır, aynı numara iki kişide olamaz. Özlük ve belgeler yalnızca yöneticiye görünür (`Depolar.Yetkili`).
+- Bitişine 30 gün kalan veya geçmiş belge için yöneticiye bir kez "Sistem" bildirimi düşer (bildirim zamanlayıcısı her turda denetler).
+- Örnek veri: TC numaraları 1000000 ile başlayan uydurma ama algoritmaya uyan numaralar; e-postalar example.com.
+
+Net bordro (`Core/Bordro.cs`, `BordroFisi.cs`, testler `NetBordroTestleri`):
+- Brüt ödenecek (kazanç + fazla mesai − ücretsiz izin) üzerinden: SGK işçi %14 ve işsizlik %1 (matrah SGK tavanıyla sınırlı), gelir vergisi kümülatif matrahla, damga binde 7,59.
+- Asgari ücret istisnası: gelir vergisinde asgari ücretlinin o ay (kümülatif) ödeyeceği vergi kadar, damgada asgari ücretin damga vergisi kadar.
+- Kümülatif matrah, aynı yılın önceki aylarının bordrosu yeniden hesaplanarak bulunur (ayrı tablo tutulmaz).
+- İşveren maliyeti: brüt + SGK işveren %21,75 + işsizlik işveren %2 (teşviksiz).
+- Basitleştirme: teşvik, engellilik indirimi, stajyer/emekli istisnası yok; her personel normal SGK'lı sayılır. Tanımsız yılda en yakın yılın oranı kullanılır ve fişte "tahmini" yazar.
+
+2026 değerleri ve kaynakları (7 Aralık 2026 kontrolü):
+- Brüt asgari ücret 33.030 TL (net 28.075,50), yıl boyunca değişmedi; SGK tavanı 297.270 TL. Kaynak: KPMG 2026 SGK ve bordro parametre kitapçığı (kpmgvergi.com), Alomaliye Temmuz-Aralık 2026 bordro parametreleri.
+- Ücret gelir vergisi tarifesi (GVK 103, 332 seri no.lu tebliğ, RG 31.12.2025): 190.000'e kadar %15; 400.000'e kadar %20; 1.500.000'e kadar %27; 5.300.000'e kadar %35; üstü %40. Kaynak: alomaliye.com 2026 vergi dilimleri. Üst iki dilim tek kaynaktan alındı; PwC bülteni okunamadı. Resmî Gazete'den bir kez kontrol edilmeli.
+- İşveren SGK %21,75 + işsizlik %2 = %23,75 (KPMG kitapçığındaki "teşviksiz %23,75" ile uyumlu).

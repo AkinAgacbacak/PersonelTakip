@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PersonelTakip.Tests/PersonelTakip.Tests.csproj" />
+  <Project Path="PersonelTakip.UI/PersonelTakip.UI.csproj" />
+  <Project Path="PersonelTakip.Core/PersonelTakip.Core.csproj" />
+  <Project Path="PersonelTakip.Data/PersonelTakip.Data.csproj" />
+</Solution>
