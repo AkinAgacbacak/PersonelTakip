@@ -74,6 +74,35 @@ public class VardiyaServisi(Depolar depolar)
         depolar.Atamalar.Ekle(yeni);
     }
 
+    /// <summary>
+    /// Yeni vardiyaya geçişte kapatılacak atamalar: yeni başlangıçtan önce başlayıp o güne uzananlar.
+    /// Yeni başlangıçta veya sonrasında başlayan çakışma varsa geçiş yapılamaz.
+    /// </summary>
+    public List<VardiyaAtama> Kapanacaklar(VardiyaAtama yeni)
+    {
+        var cakisanlar = depolar.Atamalar.HepsiniGetir().Where(a => a.Personel.Id == yeni.Personel.Id && a.Id != yeni.Id
+            && a.Baslangic <= (yeni.Bitis ?? DateTime.MaxValue) && yeni.Baslangic <= (a.Bitis ?? DateTime.MaxValue)).ToList();
+        if (cakisanlar.FirstOrDefault(a => a.Baslangic >= yeni.Baslangic) is { } sonraki)
+            throw new IsKuraliException($"Bu personelin {sonraki.Baslangic:dd.MM.yyyy} tarihinde başlayan {sonraki.Vardiya.Ad} ataması var. "
+                + "Önce onu silin veya yeni atamayı daha sonra başlatın.");
+        return cakisanlar;
+    }
+
+    /// <summary>Personeli yeni vardiyaya geçirir; önceki ataması yeni başlangıçtan bir gün önce biter.</summary>
+    public void Gecir(VardiyaAtama yeni)
+    {
+        foreach (var eski in Kapanacaklar(yeni)) Bitir(eski, yeni.Baslangic.AddDays(-1));
+        depolar.Atamalar.Ekle(yeni);
+    }
+
+    /// <summary>Atamayı verilen günün sonunda bitirir.</summary>
+    public void Bitir(VardiyaAtama atama, DateTime son)
+    {
+        if (son.Date < atama.Baslangic)
+            throw new IsKuraliException($"Bitiş, başlangıçtan ({atama.Baslangic:dd.MM.yyyy}) önce olamaz.");
+        depolar.Atamalar.Guncelle(new VardiyaAtama(atama.Personel, atama.Vardiya, atama.Baslangic, son) { Id = atama.Id });
+    }
+
     /// <summary>Personelin o gün çalışması gereken vardiya. Yoksa null.</summary>
     public Vardiya? Bul(Personel personel, DateTime gun) =>
         Bul(depolar.Atamalar.HepsiniGetir().Where(a => a.Personel.Id == personel.Id), gun);

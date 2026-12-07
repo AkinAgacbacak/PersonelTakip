@@ -44,7 +44,7 @@ public class OzetModulu : ModulTabani
         grafikler.Controls.Add(Grafik.Kartta("Departmana Göre Personel", _departman));
         grafikler.Controls.Add(Grafik.Kartta("Son 7 Gün", _hafta));
 
-        _ornekVeri = DugmeYap("Örnek Veriyi Tamamla", () => Calistir(() => OrnekVeri.Yukle(Depolar)), DugmeTuru.Ana);
+        _ornekVeri = DugmeYap("Örnek Veriyi Tamamla", () => Calistir(() => OrnekVeri.Yukle(Depolar, uretici: new OrnekBelgeler())), DugmeTuru.Ana);
         Kontrol(_ornekVeri);
 
         Govde.Controls.Add(grafikler);

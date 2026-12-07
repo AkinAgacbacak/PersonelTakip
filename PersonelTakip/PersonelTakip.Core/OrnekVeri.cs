@@ -42,7 +42,8 @@ public static class OrnekVeri
     public static bool Yuklenebilir(Depolar depolar) =>
         depolar.Personeller.HepsiniGetir().All(p => Kisiler.Any(k => k.AdSoyad == p.AdSoyad));
 
-    public static void Yukle(Depolar depolar, DateTime? an = null)
+    /// <param name="uretici">Verilirse örnek belgeler bu üreticinin PDF'leridir; verilmezse kısa metin dosyalarıdır (testler).</param>
+    public static void Yukle(Depolar depolar, DateTime? an = null, IOrnekBelgeUretici? uretici = null)
     {
         if (!Yuklenebilir(depolar))
             throw new IsKuraliException("Örnek veri, örnek olmayan personel varken yüklenmez.");
@@ -56,14 +57,15 @@ public static class OrnekVeri
         BildirimleriEkle(depolar, simdi);
         CihazlariEkle(depolar);
         ZimmetleriEkle(depolar, simdi.Date);
-        OzlukleriEkle(depolar, simdi.Date);
+        OzlukleriEkle(depolar, simdi.Date, uretici);
+        if (uretici is not null) EskiBelgeleriYenile(depolar, simdi.Date, uretici);
     }
 
     /// <summary>
     /// Özlük boşsa ekler. TC numaraları 1000000 ile başlayan uydurma ama algoritmaya uyan numaralardır.
     /// İki kişinin bilgisi eksik bırakılır; bazı belgelerin süresi yakında dolar.
     /// </summary>
-    private static void OzlukleriEkle(Depolar depolar, DateTime bugun)
+    private static void OzlukleriEkle(Depolar depolar, DateTime bugun, IOrnekBelgeUretici? uretici)
     {
         if (depolar.Ozlukler.HepsiniGetir().Count > 0) return;
         var personeller = depolar.Personeller.HepsiniGetir().OrderBy(p => p.AdSoyad).ToList();
@@ -80,12 +82,54 @@ public static class OrnekVeri
                 Adres = $"Örnek Mah. {i + 1}. Sok. No {rastgele.Next(1, 60)}, {p.Sube?.Ad ?? "Merkez"}",
                 AcilKisi = $"{personeller[(i + 3) % personeller.Count].Ad} {p.Soyad}", AcilTelefon = $"0532 000 {i + 20:00} {i * 3 % 100:00}"
             });
-            servis.BelgeEkle(p, BelgeTuru.Sozlesme, $"is-sozlesmesi-{Ascii(p.Ad)}.txt",
-                System.Text.Encoding.UTF8.GetBytes($"İş sözleşmesi (örnek)\r\n{p.AdSoyad}\r\nİşe giriş: {p.IseGirisTarihi:dd.MM.yyyy}"), null);
-            if (i % 4 == 0)
-                servis.BelgeEkle(p, BelgeTuru.SaglikRaporu, $"saglik-raporu-{Ascii(p.Ad)}.txt",
-                    System.Text.Encoding.UTF8.GetBytes($"Sağlık raporu (örnek)\r\n{p.AdSoyad}"), bugun.AddDays(i * 3 - 5), "Periyodik muayene");
         }
+        BelgeleriEkle(depolar, bugun, uretici);
+    }
+
+    /// <summary>
+    /// Herkese iş sözleşmesi; bazılarına sağlık raporu (EK-2 muayene formu), diploma ve nüfus kayıt örneği.
+    /// Bazı sağlık raporlarının süresi yakında dolar veya dolmuştur.
+    /// </summary>
+    private static void BelgeleriEkle(Depolar depolar, DateTime bugun, IOrnekBelgeUretici? uretici)
+    {
+        var servis = new OzlukServisi(depolar);
+        var ozlukler = depolar.Ozlukler.HepsiniGetir().OrderBy(o => o.AdSoyad).ToList();
+        for (var i = 0; i < ozlukler.Count; i++)
+        {
+            var o = ozlukler[i];
+            var p = o.Personel;
+            void Ekle(BelgeTuru tur, string ad, DateTime tarih, DateTime? bitis, string aciklama)
+            {
+                var icerik = uretici?.Uret(tur, o, tarih)
+                    ?? System.Text.Encoding.UTF8.GetBytes($"{aciklama} (örnek)\r\n{p.AdSoyad}\r\n{tarih:dd.MM.yyyy}");
+                servis.BelgeEkle(p, tur, $"{ad}-{Ascii(p.Ad)}-{Ascii(p.Soyad)}.{(uretici is null ? "txt" : "pdf")}", icerik, bitis, aciklama);
+            }
+
+            Ekle(BelgeTuru.Sozlesme, "is-sozlesmesi", p.IseGirisTarihi, null, "Belirsiz süreli iş sözleşmesi");
+            if (i % 4 == 0)
+            {
+                // Periyodik muayene yılda bir; bitişi bugüne göre dağıtılır (bazısı dolmuş, bazısı yaklaşıyor).
+                var bitis = bugun.AddDays(i * 3 - 5);
+                Ekle(BelgeTuru.SaglikRaporu, "periyodik-muayene", bitis.AddYears(-1), bitis, "Periyodik muayene");
+            }
+            else if (i % 4 == 2)
+                Ekle(BelgeTuru.SaglikRaporu, "ise-giris-muayenesi", p.IseGirisTarihi.AddDays(-3), p.IseGirisTarihi.AddDays(-3).AddYears(5),
+                    "İşe giriş muayenesi");
+            if (i % 3 == 1) Ekle(BelgeTuru.Diploma, "diploma", new DateTime(Math.Max(1995, p.IseGirisTarihi.Year - 1), 6, 30), null, "Lisans diploması");
+            if (i % 3 == 2) Ekle(BelgeTuru.Kimlik, "nufus-kayit-ornegi", p.IseGirisTarihi.AddDays(-7), null, "Nüfus kayıt örneği");
+        }
+    }
+
+    /// <summary>
+    /// Önceki sürümün yüklediği metin (.txt) örnek belgeleri PDF'leriyle değiştirir. Kullanıcının eklediği belgelere dokunmaz.
+    /// </summary>
+    private static void EskiBelgeleriYenile(Depolar depolar, DateTime bugun, IOrnekBelgeUretici uretici)
+    {
+        var eskiler = depolar.Belgeler.HepsiniGetir().Where(b => b.DosyaAdi.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
+            && (b.DosyaAdi.StartsWith("is-sozlesmesi-") || b.DosyaAdi.StartsWith("saglik-raporu-"))).ToList();
+        if (eskiler.Count == 0) return;
+        foreach (var b in eskiler) depolar.Belgeler.Sil(b.Id);
+        if (!depolar.Belgeler.HepsiniGetir().Any(b => b.DosyaAdi.EndsWith(".pdf"))) BelgeleriEkle(depolar, bugun, uretici);
     }
 
     private static string Ascii(string metin) => string.Concat(metin.Replace('İ', 'i').Replace('I', 'ı').ToLowerInvariant().Select(c => c switch
@@ -349,4 +393,14 @@ public static class OrnekVeri
         foreach (var ornek in ornekler)
             if (varOlanlar.Add(ad(ornek))) depo.Ekle(ornek);
     }
+}
+
+/// <summary>
+/// Örnek belgelerin dosya içeriğini üretir. Çekirdek katman PDF çizemediği için arayüz katmanı (DevExpress) uygular.
+/// Üretilen her belge "ÖRNEKTİR" damgası taşımalıdır.
+/// </summary>
+public interface IOrnekBelgeUretici
+{
+    /// <param name="tarih">Belgenin düzenlendiği gün.</param>
+    byte[] Uret(BelgeTuru tur, Ozluk ozluk, DateTime tarih);
 }

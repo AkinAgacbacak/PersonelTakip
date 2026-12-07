@@ -81,6 +81,7 @@ public class ZimmetModulu : ListeModulu<Zimmet>
                 if (form.ShowDialog(this) == DialogResult.OK) Calistir(() => _servis.IadeAl(z, form.Sonuc.Tarih, form.Sonuc.Arizali));
             });
         }
+        if (yonetici) SatirIslemi("Aynı Kişiye Zimmet Ver", z => Ver(this, Depolar, null, z.Personel));
         SatirIslemi("Teslim Tutanağı", z => Tutanak(z.Personel));
         CiktiDugmeleri();
     }
@@ -98,13 +99,13 @@ public class ZimmetModulu : ListeModulu<Zimmet>
         arac.ShowRibbonPreviewDialog();
     }
 
-    internal static void Ver(ModulTabani modul, Depolar depolar, Demirbas? secili)
+    internal static void Ver(ModulTabani modul, Depolar depolar, Demirbas? secili, Personel? personel = null)
     {
         var depodakiler = depolar.Demirbaslar.HepsiniGetir().Where(d => d.Durum == DemirbasDurumu.Depoda).ToList();
         if (depodakiler.Count == 0) { Mesaj.Uyar(modul, "Depoda zimmetlenecek demirbaş yok."); return; }
-        using var form = new ZimmetForm(depodakiler, depolar.Personeller.HepsiniGetir(), secili);
+        using var form = new ZimmetForm(depodakiler, depolar.Personeller.HepsiniGetir(), secili, personel);
         if (form.ShowDialog(modul) != DialogResult.OK) return;
-        var (demirbas, personel, tarih, aciklama) = form.Sonuc;
-        modul.CalistirDisaridan(() => new ZimmetServisi(depolar).Ver(demirbas, personel, tarih, aciklama));
+        var (demirbas, alan, tarih, aciklama) = form.Sonuc;
+        modul.CalistirDisaridan(() => new ZimmetServisi(depolar).Ver(demirbas, alan, tarih, aciklama));
     }
 }

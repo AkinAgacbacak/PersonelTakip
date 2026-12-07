@@ -65,13 +65,14 @@ public class ZimmetForm : DuzenlemeFormu
 
     public (Demirbas Demirbas, Personel Personel, DateTime Tarih, string Aciklama) Sonuc { get; private set; }
 
-    public ZimmetForm(List<Demirbas> depodakiler, List<Personel> personeller, Demirbas? secili = null)
+    public ZimmetForm(List<Demirbas> depodakiler, List<Personel> personeller, Demirbas? secili = null, Personel? personel = null)
         : base("Zimmet Ver", 300, "Teslim Et")
     {
         Gorunum(Simgeler.Cihaz, Tema.Mavi, "Teslimden sonra tutanağı yazdırıp imzalatın.");
         _demirbas = Alan("Demirbaş", Secim(depodakiler, "Demirbaş", "Depodaki demirbaşı seçin"));
         if (secili is not null) _demirbas.EditValue = secili.Id;
         _personel = Alan("Personel", PersonelSecimi(personeller));
+        if (personel is not null) _personel.EditValue = personel.Id;
         _tarih = Alan("Teslim tarihi", new DateEdit { DateTime = DateTime.Today });
         _aciklama = Alan("Açıklama", new TextEdit());
         _aciklama.Properties.MaxLength = 500;

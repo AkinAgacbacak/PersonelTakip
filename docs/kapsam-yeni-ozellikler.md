@@ -75,3 +75,11 @@ Net bordro (`Core/Bordro.cs`, `BordroFisi.cs`, testler `NetBordroTestleri`):
 - Brüt asgari ücret 33.030 TL (net 28.075,50), yıl boyunca değişmedi; SGK tavanı 297.270 TL. Kaynak: KPMG 2026 SGK ve bordro parametre kitapçığı (kpmgvergi.com), Alomaliye Temmuz-Aralık 2026 bordro parametreleri.
 - Ücret gelir vergisi tarifesi (GVK 103, 332 seri no.lu tebliğ, RG 31.12.2025): 190.000'e kadar %15; 400.000'e kadar %20; 1.500.000'e kadar %27; 5.300.000'e kadar %35; üstü %40. Kaynak: alomaliye.com 2026 vergi dilimleri. Üst iki dilim tek kaynaktan alındı; PwC bülteni okunamadı. Resmî Gazete'den bir kez kontrol edilmeli.
 - İşveren SGK %21,75 + işsizlik %2 = %23,75 (KPMG kitapçığındaki "teşviksiz %23,75" ile uyumlu).
+
+## Ek düzeltmeler (7 Aralık 2026)
+
+- Departmanlar ekranı özet gösterir: kadro (türlere göre), şubeler, aylık maaş toplamı ve ortalaması, ortalama kıdem, bugün gelen / içeride / izinli, devam oranı, bekleyen izin, bu ayki onaylı mesai, açık zimmet. Satırdaki "Rapor" düğmesi departman raporunu (özet + personel listesi) yazdırır. Personeli olan departman silinmez.
+- Vardiya Atama: satırdaki "Yeni Vardiya" seçili kişiyle formu açar. Kişinin süren ataması varsa onay alınır ve o atama yeni başlangıçtan bir gün önce biter (`VardiyaServisi.Gecir`). "Bitir" atamaya bitiş tarihi koyar. Personel ekranından "Vardiya Ata" ve "Zimmet Ver", Zimmetler ekranından "Aynı Kişiye Zimmet Ver" kişi seçili açılır.
+- Dosya seçme penceresi donuyordu: DevExpress'in kendi çizdiği pencere yerine Windows'un yerel penceresi kullanılır (`WindowsFormsSettings.UseDXDialogs = False`).
+- Örnek belgeler artık PDF (`OrnekBelgeler`): belirsiz süreli iş sözleşmesi (4857 m. 11, 15, 17, 32, 41, 47, 53, 63, 68; 6698; 7036 m. 3), EK-2 İşe Giriş / Periyodik Muayene Formu (İSG Hizmetleri Yönetmeliği), lisans diploması ve nüfus kayıt örneği. Kişi, kurum ve numaralar uydurmadır; her sayfada büyük "ÖRNEKTİR" damgası vardır. Önceki sürümün .txt örnek belgeleri "Örnek Veriyi Tamamla" ile PDF'lerle değiştirilir.
+  Kaynaklar: ÇSGB "İşyerlerinde Sağlık Gözetimi" rehberleri (csgb.gov.tr), belirsiz süreli iş sözleşmesi örnekleri (ayboga.av.tr, birfatura.com).

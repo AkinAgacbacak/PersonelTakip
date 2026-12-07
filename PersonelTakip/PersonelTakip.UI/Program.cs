@@ -19,6 +19,9 @@ static class Program
         ApplicationConfiguration.Initialize();
         Tema.Uygula();
         Turkce.Uygula();
+        // DevExpress'in kendi çizdiği dosya penceresi klasörleri (OneDrive, Ağ) arayüz iş parçacığında taradığı için
+        // donabiliyor. Xtra*FileDialog sınıfları bu ayarla Windows'un yerel penceresini açar.
+        WindowsFormsSettings.UseDXDialogs = DevExpress.Utils.DefaultBoolean.False;
 
         try
         {

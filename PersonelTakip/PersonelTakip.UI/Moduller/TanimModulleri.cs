@@ -1,3 +1,4 @@
+using DevExpress.XtraEditors;
 using PersonelTakip.Core;
 using PersonelTakip.UI.Tasarim;
 using PersonelTakip.UI.Formlar;
@@ -53,12 +54,18 @@ public class AtamaModulu : ListeModulu<VardiyaAtama>
         Kolon("Vardiya.Ad", "Vardiya");
         Kolon("Baslangic", "Başlangıç", "dd.MM.yyyy");
         Kolon("Bitis", "Bitiş", "dd.MM.yyyy");
+        Suzgec("Vardiya", a => a.Vardiya.Ad);
+        Sekmeler(("Güncel", a => a.Bitis is null || a.Bitis >= DateTime.Today), ("Tümü", _ => true));
 
-        UstDugme("Ata", () =>
+        UstDugme("Ata", () => Ata(this, Depolar, null), DugmeTuru.Ana);
+        // Seçili kişiyle devam: eski atama yeni başlangıçtan bir gün önce kapanır.
+        SatirdaDugme("Yeni Vardiya", DugmeTuru.Normal, _ => true, a => Ata(this, Depolar, a.Personel,
+            Max(DateTime.Today, (a.Bitis ?? a.Baslangic).AddDays(1))));
+        SatirIslemi("Bitir", a =>
         {
-            using var form = new AtamaForm(Depolar.Personeller.HepsiniGetir(), Depolar.Vardiyalar.HepsiniGetir());
-            if (form.ShowDialog(this) == DialogResult.OK) Calistir(() => new VardiyaServisi(Depolar).Ata(form.Sonuc));
-        }, DugmeTuru.Ana);
+            if (TarihSor("Atama hangi gün bitsin?", a.Bitis ?? DateTime.Today) is { } son)
+                Calistir(() => new VardiyaServisi(Depolar).Bitir(a, son));
+        });
         SatirIslemi("Sil", a =>
         {
             if (Mesaj.Sil(this, "Atama silinsin mi? Bu tarihlerin puantajı plansız görünür."))
@@ -68,6 +75,37 @@ public class AtamaModulu : ListeModulu<VardiyaAtama>
     }
 
     protected override List<VardiyaAtama> Verileri() => Depolar.Atamalar.HepsiniGetir();
+
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+    /// <summary>
+    /// Atama formunu açar. Kişinin süren ataması varsa onay alınır ve o atama yeni başlangıçtan bir gün önce biter.
+    /// Personel ekranından da çağrılır.
+    /// </summary>
+    internal static void Ata(ModulTabani modul, Depolar depolar, Personel? personel, DateTime? baslangic = null)
+    {
+        using var form = new AtamaForm(depolar.Personeller.HepsiniGetir(), depolar.Vardiyalar.HepsiniGetir(), personel, baslangic);
+        if (form.ShowDialog(modul) != DialogResult.OK) return;
+        var servis = new VardiyaServisi(depolar);
+        var yeni = form.Sonuc;
+        List<VardiyaAtama> kapanacaklar;
+        try { kapanacaklar = servis.Kapanacaklar(yeni); }
+        catch (IsKuraliException hata) { Mesaj.Uyar(modul, hata.Message); return; }
+        if (kapanacaklar.Count > 0 && !Mesaj.Onay(modul,
+                $"{yeni.Personel.AdSoyad} şu an {string.Join(", ", kapanacaklar.Select(a => a.Vardiya.Ad))} vardiyasında. "
+                + $"Bu atama {yeni.Baslangic.AddDays(-1):dd.MM.yyyy} tarihinde bitirilip {yeni.Vardiya.Ad} başlatılsın mı?", "Geçir"))
+            return;
+        modul.CalistirDisaridan(() => servis.Gecir(yeni));
+    }
+
+    private DateTime? TarihSor(string soru, DateTime varsayilan)
+    {
+        var alan = new DateEdit { DateTime = varsayilan };
+        return XtraInputBox.Show(new XtraInputBoxArgs
+        {
+            Owner = this, Caption = "Atamayı Bitir", Prompt = soru, DefaultResponse = varsayilan, Editor = alan
+        }) as DateTime?;
+    }
 }
 
 [System.ComponentModel.DesignerCategory("Code")]

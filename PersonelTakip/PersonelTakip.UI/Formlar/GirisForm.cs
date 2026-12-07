@@ -66,7 +66,7 @@ public class GirisForm : DuzenlemeFormu
             if (depolar.Personeller.HepsiniGetir().Count == 0)
             {
                 if (!Mesaj.Onay(this, "Henüz personel yok. Örnek veri yüklensin mi?")) return;
-                OrnekVeri.Yukle(depolar);
+                OrnekVeri.Yukle(depolar, uretici: new OrnekBelgeler());
             }
             var ilk = depolar.Personeller.HepsiniGetir()[0];
             Gir(new Kullanici(ilk.AdSoyad, Rol.Personel, ilk));

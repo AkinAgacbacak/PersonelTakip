@@ -8,7 +8,12 @@ class BellekDeposu<T> : IDepo<T> where T : Varlik
     private readonly List<T> _liste = [];
     public List<T> HepsiniGetir() => [.. _liste];
     public void Ekle(T varlik) { varlik.Id = _liste.Count + 1; _liste.Add(varlik); }
-    public void Guncelle(T varlik) { }
+    // Veritabanı gibi: aynı Id'li kaydın yerine yenisi yazılır (değişmez nesneler için gerekli).
+    public void Guncelle(T varlik)
+    {
+        var sira = _liste.FindIndex(v => v.Id == varlik.Id);
+        if (sira >= 0) _liste[sira] = varlik;
+    }
     public void Sil(int id) => _liste.RemoveAll(v => v.Id == id);
 }
 

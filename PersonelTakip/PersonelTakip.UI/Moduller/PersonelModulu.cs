@@ -24,6 +24,8 @@ public class PersonelModulu : ListeModulu<Personel>
         Suzgec("Şube", p => p.Sube?.Ad);
         UstDugme("Ekle", () => FormAc(null), DugmeTuru.Ana);
         SatirIslemi("Düzenle", FormAc);
+        SatirIslemi("Vardiya Ata", p => AtamaModulu.Ata(this, Depolar, p));
+        SatirIslemi("Zimmet Ver", p => ZimmetModulu.Ver(this, Depolar, null, p));
         SatirIslemi("Sil", p =>
         {
             if (Mesaj.Sil(this, $"{p.AdSoyad}, izinleri ve giriş-çıkış kayıtlarıyla birlikte silinsin mi?"))

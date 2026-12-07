@@ -121,12 +121,18 @@ public class AtamaForm : DuzenlemeFormu
 
     public VardiyaAtama Sonuc { get; private set; } = null!;
 
-    public AtamaForm(List<Personel> personeller, List<Vardiya> vardiyalar) : base("Vardiya Atama", 240)
+    /// <param name="personel">Verilirse kişi seçili gelir (listeden "Yeni Vardiya" ile açılınca).</param>
+    /// <param name="baslangic">Verilmezse bugün.</param>
+    public AtamaForm(List<Personel> personeller, List<Vardiya> vardiyalar, Personel? personel = null, DateTime? baslangic = null)
+        : base("Vardiya Atama", 240)
     {
-        Gorunum(Simgeler.Vardiya, Tema.Mor, "Personele belirli tarihler için vardiya verin.");
+        Gorunum(Simgeler.Vardiya, Tema.Mor, personel is null
+            ? "Personele belirli tarihler için vardiya verin."
+            : "Süren ataması varsa yeni başlangıçtan bir gün önce biter.", personel?.AdSoyad);
         _personel = Alan("Personel", PersonelSecimi(personeller));
+        if (personel is not null) _personel.EditValue = personel.Id;
         _vardiya = Alan("Vardiya", Secim(vardiyalar, "Vardiya"));
-        _baslangic = Alan("Başlangıç", new DateEdit { DateTime = DateTime.Today });
+        _baslangic = Alan("Başlangıç", new DateEdit { DateTime = baslangic ?? DateTime.Today });
         _bitis = Alan("Bitiş (boş: süresiz)", new DateEdit { EditValue = null });
     }
 
