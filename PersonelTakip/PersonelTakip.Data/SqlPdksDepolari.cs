@@ -240,7 +240,9 @@ public class SqlOzlukDeposu(Veritabani vt) : SqlDepo<Ozluk>(vt)
     protected override Dictionary<string, object?> Degerler(Ozluk o) => new()
     {
         ["PersonelId"] = o.Personel.Id, ["TcKimlikNo"] = o.TcKimlikNo, ["DogumTarihi"] = o.DogumTarihi, ["Telefon"] = o.Telefon,
-        ["Eposta"] = o.Eposta, ["Adres"] = o.Adres, ["AcilKisi"] = o.AcilKisi, ["AcilTelefon"] = o.AcilTelefon
+        ["Eposta"] = o.Eposta, ["Adres"] = o.Adres, ["AcilKisi"] = o.AcilKisi, ["AcilTelefon"] = o.AcilTelefon,
+        ["AcilYakinlik"] = o.AcilYakinlik, ["Cinsiyet"] = o.Cinsiyet.ToString(), ["Unvan"] = o.Unvan,
+        ["SgkMeslekKodu"] = o.SgkMeslekKodu, ["Iban"] = o.Iban, ["Evraklar"] = (int)o.Evraklar
     };
 
     protected override List<Ozluk> Oku(SqlDataReader r)
@@ -252,7 +254,9 @@ public class SqlOzlukDeposu(Veritabani vt) : SqlDepo<Ozluk>(vt)
             {
                 Id = (int)r["Id"], Personel = personeller[(int)r["PersonelId"]], TcKimlikNo = (string)r["TcKimlikNo"],
                 DogumTarihi = r["DogumTarihi"] as DateTime?, Telefon = (string)r["Telefon"], Eposta = (string)r["Eposta"],
-                Adres = (string)r["Adres"], AcilKisi = (string)r["AcilKisi"], AcilTelefon = (string)r["AcilTelefon"]
+                Adres = (string)r["Adres"], AcilKisi = (string)r["AcilKisi"], AcilTelefon = (string)r["AcilTelefon"],
+                AcilYakinlik = (string)r["AcilYakinlik"], Cinsiyet = EnumOku<Cinsiyet>(r["Cinsiyet"]), Unvan = (string)r["Unvan"],
+                SgkMeslekKodu = (string)r["SgkMeslekKodu"], Iban = (string)r["Iban"], Evraklar = (IseGirisEvraki)(int)r["Evraklar"]
             });
         return liste;
     }

@@ -16,6 +16,7 @@ public class VardiyaPlaniModulu : ModulTabani
 
     private readonly SchedulerControl _plan = new() { Dock = DockStyle.Fill };
     private readonly SchedulerDataStorage _kayitlar = new();
+    private readonly Dictionary<Appointment, Action> _hedefler = [];
     private readonly ComboBoxEdit _sube = new() { Width = 160, Name = "Şube" };
     private readonly LabelControl _aciklama = new() { AllowHtmlString = true, Padding = new Padding(8, 12, 4, 4) };
     private DateTime _pazartesi = DateTime.Today.AddDays(-(((int)DateTime.Today.DayOfWeek + 6) % 7));
@@ -28,6 +29,7 @@ public class VardiyaPlaniModulu : ModulTabani
     {
         _plan.DataStorage = _kayitlar;
         SaltOkunur(_plan);
+        Baglantilar(_plan, _hedefler);
         _plan.Views.FullWeekView.Enabled = true;
         _plan.ActiveViewType = SchedulerViewType.FullWeek;
         _plan.Views.FullWeekView.ShowAllDayArea = false;
@@ -68,6 +70,24 @@ public class VardiyaPlaniModulu : ModulTabani
     }
 
     /// <summary>Takvimden kayıt eklenmez ve değiştirilmez; kurallar servislerdedir.</summary>
+    /// <summary>
+    /// Kutular çift tıklanınca ilgili ekrana götürür (izin → izin kaydı, vardiya → atamalar). Üstüne gelince el imleci
+    /// ve kutunun ayrıntısı ipucu olarak çıkar. Sözlüğü modül her yenilemede yeniden doldurur.
+    /// </summary>
+    public static void Baglantilar(SchedulerControl takvim, Dictionary<Appointment, Action> hedefler)
+    {
+        takvim.OptionsView.ToolTipVisibility = ToolTipVisibility.Always;
+        takvim.MouseMove += (_, e) => takvim.Cursor = Hedef(e.Location) is null ? Cursors.Default : Cursors.Hand;
+        takvim.MouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && Hedef(e.Location) is { } git) takvim.BeginInvoke(git);
+        };
+
+        Action? Hedef(Point yer) =>
+            takvim.ActiveView.ViewInfo.CalcHitInfo(yer, false).ViewInfo is DevExpress.XtraScheduler.Drawing.AppointmentViewInfo kutu
+            && hedefler.TryGetValue(kutu.Appointment, out var git) ? git : null;
+    }
+
     public static void SaltOkunur(SchedulerControl takvim)
     {
         var o = takvim.OptionsCustomization;
@@ -104,6 +124,7 @@ public class VardiyaPlaniModulu : ModulTabani
         _plan.Start = _pazartesi;
         _plan.BeginUpdate();
         _kayitlar.Appointments.Clear();
+        _hedefler.Clear();
         foreach (var gun in Enumerable.Range(0, 7).Select(i => _pazartesi.AddDays(i)))
         {
             // Tatilde vardiya çalışılmaz; yarım günde 13.00 sonrası kesilir (puantajla aynı kural).
@@ -114,6 +135,7 @@ public class VardiyaPlaniModulu : ModulTabani
                 var gunKaydi = _kayitlar.CreateAppointment(AppointmentType.Normal, kesim, gun.AddDays(1));
                 gunKaydi.Subject = tatil.ToString();
                 gunKaydi.LabelKey = TatilEtiketi;
+                if (Gidilebilir<TatilModulu>()) _hedefler[gunKaydi] = () => Git<TatilModulu>(m => { m.Ara(tatil.Ad); });
                 _kayitlar.Appointments.Add(gunKaydi);
             }
             var calisanlar = personeller.Where(p => !izinler[p.Id].Any(i => i.Baslangic <= gun && gun <= i.Bitis))
@@ -128,6 +150,7 @@ public class VardiyaPlaniModulu : ModulTabani
                 kayit.Subject = $"{v.Ad} ({grup.Count()} kişi)";
                 kayit.Description = string.Join(", ", grup.Select(x => x.Kisi.AdSoyad));
                 kayit.LabelKey = v.Id;
+                if (Gidilebilir<AtamaModulu>()) _hedefler[kayit] = () => Git<AtamaModulu>(m => { m.Suz("Vardiya", v.Ad); });
                 _kayitlar.Appointments.Add(kayit);
             }
         }

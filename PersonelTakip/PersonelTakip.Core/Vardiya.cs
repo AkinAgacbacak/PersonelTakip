@@ -32,6 +32,11 @@ public class Vardiya : Varlik
 
     public DateTime BitisZamani(DateTime gun) => gun.Date.AddDays(GeceVardiyasi ? 1 : 0) + Bitis;
 
+    /// <summary>Haftada kaç gün çalışılır.</summary>
+    public int HaftalikGun => System.Numerics.BitOperations.PopCount((uint)Gunler);
+
+    public decimal HaftalikSaat => Math.Round(NetDakika * HaftalikGun / 60m, 1);
+
     public bool GundeVar(DayOfWeek gun) => Gunler.HasFlag((HaftaGunleri)(1 << (((int)gun + 6) % 7)));
 
     public void Dogrula()
@@ -60,6 +65,13 @@ public class VardiyaAtama : Varlik
     public Vardiya Vardiya { get; }
     public DateTime Baslangic { get; }
     public DateTime? Bitis { get; }
+
+    /// <summary>Verilen güne göre: başlamadıysa "Başlayacak", bittiyse "Bitti", değilse "Sürüyor".</summary>
+    public string DurumMetni(DateTime bugun) =>
+        Baslangic > bugun.Date ? "Başlayacak" : Bitis < bugun.Date ? "Bitti" : "Sürüyor";
+
+    /// <summary>Takvim günü olarak süre; bitişi yoksa null.</summary>
+    public int? GunSayisi => Bitis is { } b ? (b - Baslangic).Days + 1 : null;
 
     public bool Kapsar(DateTime gun) => Baslangic <= gun.Date && (Bitis is null || gun.Date <= Bitis);
 }

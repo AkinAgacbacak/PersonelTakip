@@ -18,16 +18,25 @@ public class KullaniciModulu : ListeModulu<Kullanici>
         Kolon("KullaniciAdi", "Kullanıcı Adı");
         Kolon("Rol", "Rol");
         Kolon("Personel.AdSoyad", "Personel");
+        Kolon("Personel.Departman.Ad", "Departman");
+        Kolon("Personel.Sube.Ad", "Şube");
+        Suzgec("Rol", k => k.Rol.Metin());
 
         UstDugme("Ekle", () =>
         {
-            using var form = new KullaniciForm(servis, Depolar.Personeller.HepsiniGetir());
+            using var form = new KullaniciForm(servis, Depolar.Personeller.HepsiniGetir(),
+                oturum.Rol == Rol.Yonetici ? [Rol.Yonetici, .. YetkiProfili.Verebilecegi(Rol.Yonetici)] : YetkiProfili.Verebilecegi(oturum.Rol));
             if (form.ShowDialog(this) == DialogResult.OK) Yenile();
         }, DugmeTuru.Ana);
         SatirIslemi("Şifre Sıfırla", k =>
         {
-            using var form = new SifreForm(servis, k, eskiSor: false);
-            form.ShowDialog(this);
+            if (!Mesaj.Onay(this, $"{k.KullaniciAdi} için yeni geçici şifre üretilsin mi? Eski şifre geçersiz olur; kullanıcı ilk girişte kendi şifresini belirler.", "Şifre Üret")) return;
+            var sifre = HesapBilgisi.GeciciSifre();
+            Calistir(() =>
+            {
+                servis.SifreSifirla(k, sifre, gecici: true);
+                HesapKarti.Goster(this, k, sifre);
+            });
         });
         SatirIslemi("Sil", k =>
         {

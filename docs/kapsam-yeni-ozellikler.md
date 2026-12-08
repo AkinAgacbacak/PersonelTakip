@@ -83,3 +83,52 @@ Net bordro (`Core/Bordro.cs`, `BordroFisi.cs`, testler `NetBordroTestleri`):
 - Dosya seçme penceresi donuyordu: DevExpress'in kendi çizdiği pencere yerine Windows'un yerel penceresi kullanılır (`WindowsFormsSettings.UseDXDialogs = False`).
 - Örnek belgeler artık PDF (`OrnekBelgeler`): belirsiz süreli iş sözleşmesi (4857 m. 11, 15, 17, 32, 41, 47, 53, 63, 68; 6698; 7036 m. 3), EK-2 İşe Giriş / Periyodik Muayene Formu (İSG Hizmetleri Yönetmeliği), lisans diploması ve nüfus kayıt örneği. Kişi, kurum ve numaralar uydurmadır; her sayfada büyük "ÖRNEKTİR" damgası vardır. Önceki sürümün .txt örnek belgeleri "Örnek Veriyi Tamamla" ile PDF'lerle değiştirilir.
   Kaynaklar: ÇSGB "İşyerlerinde Sağlık Gözetimi" rehberleri (csgb.gov.tr), belirsiz süreli iş sözleşmesi örnekleri (ayboga.av.tr, birfatura.com).
+
+## Kullanım kolaylıkları ve detay sütunları (7 Aralık 2026)
+
+Bütün liste ekranları (`ListeModulu`, `ModulTabani`):
+- Kısayollar: Ctrl+N veya Insert ana işi açar (ör. Ekle, Ata), F5 yeniler, Ctrl+F arama kutusuna gider, Delete seçili satırda "Sil"i çalıştırır, Enter satır menüsünü açar. Ana düğmenin ipucunda kısayol yazar.
+- Çift tıklama: "Düzenle" işlemi, yoksa satırdaki ilk düğme (ör. Belgeler'de "Aç").
+- İlk sütunun altında arama ve süzgeçten sonra kalan kayıt sayısı ("20 kayıt").
+- `Hesapli(...)`: varlıkta olmayan, satırdan hesaplanan sütun; sıralama, arama ve dışa aktarmada çalışır.
+
+Detay eklenen ekranlar:
+- Personel: Bugün (Çalıştı / İçeride / İzinli / Devamsız … renkli), bugünkü vardiya, kıdem, kalan yıllık izin, açık zimmet; "Bugün" süzgeci.
+- Vardiyalar: haftalık saat, bugün atanmış kişi sayısı.
+- Vardiya Atama: saatler, gün sayısı, durum (Sürüyor / Başlayacak / Bitti) ve durum süzgeci.
+- Kullanıcılar ve Cihazlar: departman, şube; rol ve durum süzgeci.
+- Mesai: tahmini fazla mesai ücreti (puantajlı türlerde kazanca dahil olduğu için boş) ve toplamı.
+
+## Yeni personel kaydı ve giriş hesabı (8 Aralık 2026)
+
+Araştırma ve kurgu: [yeni-personel-kaydi.md](yeni-personel-kaydi.md).
+
+- Eski tek pencerelik "Yeni Personel" yerine 7 adımlı DevExpress sihirbazı: kimlik, iletişim, görev, ücret ve IBAN, evraklar, giriş hesabı, özet.
+- Kayıt bütün denetimlerden (TC tekrarı, 15 yaş, kullanıcı adı) sonra tek seferde yazılır; yarım kayıt kalmaz.
+- Giriş hesabı: `ad.soyad` kullanıcı adı ve 10 karakterlik geçici şifre. Kart yazdırılır, personel ilk girişte kendi şifresini belirler.
+- Şifre Sıfırla da geçici şifre üretir. Personel satırına "Hesap Aç" eklendi.
+- Eksik evrak, SGK bildirgesi ve IBAN eksikliği yöneticiye bildirim olarak düşer.
+- Testler: `PersonelKaydiTestleri` (IBAN, kullanıcı adı, geçici şifre, toplu kayıt, geri alma, yaş, örnek veri).
+
+## Etkileşimli tablolar ve grafikler (8 Aralık 2026)
+
+Tablo hücreleri, özet kartları ve grafikler ilgili ekrana götürür; hedef ekran doğru süzgeçle açılır, önceki arama temizlenir.
+
+- **Tablolar:** "Departman", "Şube", "Vardiya" gibi kayıt sütunları ve satırdaki kişi adı, kaydın kendi ekranını açar. Bağlantılı hücre mavi yazılır, üstüne gelince altı çizilir, ipucu çıkar.
+  - Personel: Bugün → günün puantajı; Vardiya → atamalar; Kalan izin → izin geçmişi; Zimmet → üzerindeki zimmetler.
+  - Departmanlar: personel sayısı, bugün gelen/içeride/izinli, bekleyen izin ve aylık mesai, o departmana süzülmüş ilgili listeyi açar.
+  - Vardiyalar: atanan sayısı → o vardiyanın atamaları.
+- **Özet paneli:** sayı kartları ("Aç ›"), departman halkası, son 7 gün grafiği ve son hareketler tıklanabilir.
+- **Raporlar:** haftalık saat, günlük gelen, sapma ve maaş grafikleri ilgili döneme/departmana süzülmüş rapora gider.
+- **Vardiya planı ve izin takvimi:** etkinliğe çift tıklayınca tatil, vardiya ataması ya da izin kaydı açılır.
+- Kullanıcının yetkisi olmayan ekrana bağlantı çizilmez.
+
+## Görev rolleri ve yetkiler (8 Aralık 2026)
+
+Ayrıntılı tablo: [yetki-rolleri.md](yetki-rolleri.md).
+
+- Yeni roller: insan kaynakları, muhasebe, departman müdürü, vardiya amiri. Eski "şube yetkilisi" artık **şube müdürü** adıyla görünür; veritabanı değişmez.
+- Her rolün yetkisi (ne yapar) ve kapsamı (kimin verisi) tek tabloda; menü, düğmeler, ücret sütunları ve veri erişimi buna göre.
+- Şube müdürü kendi şubesinin personelini görür, ekler, izin/mesai onaylar, giriş-çıkış düzeltir, vardiya ve zimmet verir, personel ve vardiya amiri hesabı açar.
+- Kimse kendi talebini onaylayamaz, kimse kendinden yetkili hesap açamaz; benzersizlik kontrolü kapsam dışındaki kayıtlara da bakar.
+- Sihirbaz ve "Hesap Aç" ünvandan rol önerir ve seçilen rolün ne yapabildiğini yazar.

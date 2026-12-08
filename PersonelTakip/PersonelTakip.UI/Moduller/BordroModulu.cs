@@ -16,8 +16,12 @@ public class BordroModulu : ListeModulu<BordroSatiri>
 
     public override string Simge => Simgeler.Para;
 
-    public BordroModulu(Depolar depolar) : base(depolar)
+    private readonly Personel? _yalnizca;
+
+    /// <param name="yalnizca">Verilirse yalnızca bu kişinin bordrosu (ücret yetkisi olmayan ekip yöneticisi kendininkini görür).</param>
+    public BordroModulu(Depolar depolar, Personel? yalnizca = null) : base(depolar)
     {
+        _yalnizca = yalnizca;
         _servis = new BordroServisi(depolar);
 
         Kolon("Personel.AdSoyad", "Personel");
@@ -46,5 +50,6 @@ public class BordroModulu : ListeModulu<BordroSatiri>
         CiktiDugmeleri(DugmeTuru.Ana);
     }
 
-    protected override List<BordroSatiri> Verileri() => _servis.Hesapla(_donem.DateTime.Year, _donem.DateTime.Month);
+    protected override List<BordroSatiri> Verileri() => _servis.Hesapla(_donem.DateTime.Year, _donem.DateTime.Month)
+        .Where(s => _yalnizca is null || s.Personel.Id == _yalnizca.Id).ToList();
 }

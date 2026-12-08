@@ -83,10 +83,12 @@ Tablo satırı: sıkı 32px / rahat 40px (kullanıcı ayarı).
 
 ### Kullanışlılık
 - `Ctrl+K` veya üst çubuktaki "Ara" kutusu: komut arama (`Tasarim/KomutArama.cs`). Ekran adı → ekrana git; personel adı → Personel ekranında kaydı seç (yalnızca Personel ekranını gören rolde). Türkçe harf ve büyük-küçük harf fark etmez. Sıra: ad sorguyla başlıyor < bir kelimesi başlıyor < içinde geçiyor; eşitlikte ekranlar önce.
-- `Ctrl+N`: açık ekranda sonu "Ekle" ile biten ilk üst düğme ("Ekle", "Talep Ekle", "Şube Ekle"…). Yeni ekle düğmesi bu adlandırmaya uymalı.
+- `Ctrl+N` / `Insert`: ekranın ilk `DugmeTuru.Ana` üst düğmesi (`ModulTabani._anaIslem`). `F5`: ekranı yeniler.
 - `F2` / `Del`: tablo odaktayken satır menüsündeki "Düzenle" / "Sil" işlemi. Silme işlemleri kendi onayını sorar (`Mesaj.Sil`).
-- `Ctrl+F`: açık ekranın arama kutusu. `Esc`: diyaloğu kapatır.
-- Kısayollar `AnaForm.ProcessCmdKey` → `ModulTabani.Kisayol` yolundan geçer.
+- `Ctrl+F`: açık listenin arama kutusu (`ListeModulu`). `Esc`: diyaloğu kapatır.
+- Ctrl+K `AnaForm.ProcessCmdKey` içinde; diğer kısayollar ekranın kendi `ProcessCmdKey`/`KeyDown` işleyicisinde.
+- Tablodaki bağlantılı hücreler (başka ekrana giden adlar) `AnaRenk` yazılır.
+- Özet şeridindeki tıklanabilir hücreler (`OzetSeridi.Tiklaninca`): el imleci, üzerine gelince `NotrZemin`, sağ altta "Aç ›".
 - Tablo yoğunluğu: kişi menüsünde "Sıkı Tablo". Bilgisayardaki kullanıcıya özeldir, `%LocalAppData%\PersonelTakip\siki-tablo` dosyasının varlığıyla saklanır.
 - Her liste ekranında boş durum metni ("Gösterilecek kayıt yok") ve hata mesajı (`Mesaj.Uyar`) hazırdır.
 - Odak halkası her zaman görünür: 2px `AnaRenk`.

@@ -41,6 +41,15 @@ static class Mesaj
         kutu.ShowDialog(sahip);
     }
 
+    /// <summary>Başarı kutusu ve isteğe bağlı ikinci iş (ör. "Kartı Yazdır"). İkinci düğmeye basılırsa true döner.</summary>
+    public static bool BasariVeIs(IWin32Window? sahip, string baslik, string metin, string is_)
+    {
+        using var kutu = new MesajKutusu(baslik, metin, Simgeler.Tamam, Tema.Basari);
+        kutu.Dugme(is_, DugmeTuru.Ana, DialogResult.Yes, varsayilan: true);
+        kutu.Dugme("Kapat", DugmeTuru.Normal, DialogResult.No, vazgec: true);
+        return kutu.ShowDialog(sahip) == DialogResult.Yes;
+    }
+
     private static bool Sor(IWin32Window? sahip, string baslik, string metin, string simge, Color renk, string evet, DugmeTuru tur)
     {
         using var kutu = new MesajKutusu(baslik, metin, simge, renk);

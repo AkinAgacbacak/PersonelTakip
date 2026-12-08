@@ -35,53 +35,7 @@ public partial class AnaForm : XtraForm
         BackColor = pnlIcerik.BackColor = Tema.Zemin;
 
         var bildirimler = new BildirimModulu(depolar, kullanici);
-        (string Grup, ModulTabani[] Moduller)[] gruplar = kullanici.Rol switch
-        {
-            Rol.Yonetici =>
-            [
-                ("Genel", [new OzetModulu(depolar), new GrafikModulu(depolar), bildirimler]),
-                ("Çalışma Takibi",
-                [
-                    new PuantajModulu(depolar, pdks, kullanici), new VardiyaPlaniModulu(depolar), new IzinModulu(depolar, true),
-                    new TakvimModulu(depolar), new MesaiModulu(depolar, true), new PuantajDetayModulu(depolar),
-                    new PuantajOzetModulu(depolar), new BordroModulu(depolar)
-                ]),
-                ("Tanımlar",
-                [
-                    new PersonelModulu(depolar), new DepartmanModulu(depolar), new SubeModulu(depolar, pdks, TamEkranAc),
-                    new VardiyaModulu(depolar), new AtamaModulu(depolar), new TatilModulu(depolar),
-                    new QrModulu(depolar, pdks, kullanici)
-                ]),
-                ("Özlük ve Zimmet",
-                [
-                    new OzlukModulu(depolar), new BelgeModulu(depolar), new DemirbasModulu(depolar), new ZimmetModulu(depolar, true)
-                ]),
-                ("Güvenlik ve Ayarlar",
-                [
-                    new SupheModulu(depolar), new CihazModulu(depolar), new KullaniciModulu(depolar, kullanici),
-                    new AyarModulu(depolar, entegrasyon)
-                ])
-            ],
-            Rol.SubeYetkilisi =>
-            [
-                ("Çalışma Takibi",
-                [
-                    new PuantajModulu(depolar, pdks, kullanici), new VardiyaPlaniModulu(depolar), new IzinModulu(depolar, true),
-                    new TakvimModulu(depolar), new MesaiModulu(depolar, true), new PuantajDetayModulu(depolar),
-                    new PuantajOzetModulu(depolar), new AtamaModulu(depolar), new SupheModulu(depolar)
-                ]),
-                ("Benim", [bildirimler, new QrModulu(depolar, pdks, kullanici), new ZimmetModulu(depolar, false, kullanici.Personel)])
-            ],
-            _ =>
-            [
-                ("Benim",
-                [
-                    new PuantajModulu(depolar, pdks, kullanici), new QrModulu(depolar, pdks, kullanici),
-                    new PuantajDetayModulu(depolar), new MesaiModulu(depolar, false), new IzinModulu(depolar, false),
-                    new BordroModulu(depolar), new ZimmetModulu(depolar, false, kullanici.Personel), bildirimler
-                ])
-            ]
-        };
+        var gruplar = Menu(kullanici, depolar, entegrasyon, bildirimler);
 
         _ust = new UstCubuk(kullanici.KullaniciAdi, kullanici.Rol.Metin(), KullaniciMenusu(depolar, kullanici));
         Controls.Add(_ust);
@@ -97,6 +51,16 @@ public partial class AnaForm : XtraForm
         foreach (var modul in _moduller) modul.Dock = DockStyle.Fill;
 
         menu.ElementClick += (_, e) => { if (e.Element.Tag is ModulTabani modul) Ac(modul); };
+        // Tablo hücresi, grafik ve kartlardaki bağlantılar başka ekrana buradan geçer.
+        foreach (var modul in _moduller)
+        {
+            modul.EkranBul = EkranBul;
+            modul.EkranAc = hedef =>
+            {
+                yanMenu.Sec(hedef);
+                Ac(hedef);
+            };
+        }
         _ust.MenuTiklandi += yanMenu.Daralt;
         _aramaAc = () => new KomutArama(AramaOgeleri(depolar, yanMenu)).Goster(this);
         _ust.AramaTiklandi += _aramaAc;
@@ -188,6 +152,59 @@ public partial class AnaForm : XtraForm
         _bildirimZamani.Start();
     }
 
+    /// <summary>
+    /// Menü rol adına göre değil yetkiye göre kurulur: her ekran, onu kullanmak için gereken yetkiyle listelenir.
+    /// Yeni bir görev rolü eklemek için yalnızca <see cref="YetkiProfili"/> değişir. Boş grup gösterilmez.
+    /// </summary>
+    private (string Grup, ModulTabani[] Moduller)[] Menu(Kullanici k, Depolar depolar, EntegrasyonServisi entegrasyon, BildirimModulu bildirimler)
+    {
+        var pdks = entegrasyon.Pdks;
+        bool Var(Yetki y) => k.Var(y);
+        var ucret = Var(Yetki.BordroGor);
+        var ekip = k.Kapsami() != Kapsam.Kendisi;
+        var gruplar = new List<(string, List<ModulTabani>)>();
+        void Grup(string ad, params (bool Goster, Func<ModulTabani> Yap)[] ekranlar) =>
+            gruplar.Add((ad, ekranlar.Where(e => e.Goster).Select(e => e.Yap()).ToList()));
+
+        Grup("Genel",
+            (Var(Yetki.RaporGor), () => new OzetModulu(depolar, k.Rol == Rol.Yonetici)),
+            (Var(Yetki.RaporGor), () => new GrafikModulu(depolar, ucret)),
+            (Var(Yetki.RaporGor), () => bildirimler));
+        Grup("Çalışma Takibi",
+            (true, () => new PuantajModulu(depolar, pdks, k)),
+            (Var(Yetki.PuantajGor) || Var(Yetki.VardiyaAta), () => new VardiyaPlaniModulu(depolar)),
+            (true, () => new IzinModulu(depolar, Var(Yetki.IzinOnay))),
+            (ekip && (Var(Yetki.IzinOnay) || Var(Yetki.PuantajGor)), () => new TakvimModulu(depolar)),
+            (true, () => new MesaiModulu(depolar, Var(Yetki.MesaiOnay))),
+            (true, () => new PuantajDetayModulu(depolar)),
+            (Var(Yetki.PuantajGor), () => new PuantajOzetModulu(depolar)),
+            // Ücret yetkisi olmayan yönetici rolü bordroda yalnızca kendini görür.
+            (true, () => new BordroModulu(depolar, ucret ? null : k.Personel)));
+        Grup("Tanımlar",
+            (Var(Yetki.PersonelGor), () => new PersonelModulu(depolar, k)),
+            (Var(Yetki.PersonelGor) && ekip, () => new DepartmanModulu(depolar, ucret)),
+            (Var(Yetki.SistemYonet), () => new SubeModulu(depolar, pdks, TamEkranAc)),
+            (Var(Yetki.SistemYonet), () => new VardiyaModulu(depolar)),
+            (Var(Yetki.VardiyaAta), () => new AtamaModulu(depolar)),
+            (Var(Yetki.SistemYonet), () => new TatilModulu(depolar)),
+            (Var(Yetki.SistemYonet), () => new QrModulu(depolar, pdks, k)));
+        Grup("Özlük ve Zimmet",
+            (Var(Yetki.OzlukGor), () => new OzlukModulu(depolar)),
+            (Var(Yetki.OzlukGor), () => new BelgeModulu(depolar)),
+            (Var(Yetki.ZimmetYaz) && k.Kapsami() == Kapsam.Tumu, () => new DemirbasModulu(depolar)),
+            (Var(Yetki.ZimmetYaz), () => new ZimmetModulu(depolar, true)));
+        Grup("Güvenlik ve Ayarlar",
+            (Var(Yetki.PuantajYaz), () => new SupheModulu(depolar)),
+            (Var(Yetki.SistemYonet), () => new CihazModulu(depolar)),
+            (Var(Yetki.HesapYonet), () => new KullaniciModulu(depolar, k)),
+            (Var(Yetki.SistemYonet), () => new AyarModulu(depolar, entegrasyon)));
+        Grup("Benim",
+            (!Var(Yetki.RaporGor), () => bildirimler),
+            (!Var(Yetki.SistemYonet), () => new QrModulu(depolar, pdks, k)),
+            (!Var(Yetki.ZimmetYaz), () => new ZimmetModulu(depolar, false, k.Personel)));
+        return gruplar.Where(g => g.Item2.Count > 0).Select(g => (g.Item1, g.Item2.ToArray())).ToArray();
+    }
+
     private T? Modul<T>() where T : ModulTabani => _moduller.OfType<T>().FirstOrDefault();
 
     /// <summary>Ctrl+K listesi: kullanıcının menüsündeki ekranlar ve Personel ekranı varsa personeller.</summary>
@@ -206,7 +223,7 @@ public partial class AnaForm : XtraForm
         return ogeler;
     }
 
-    /// <summary>Ctrl+K her ekranda arama açar; diğer kısayollar açık ekrana gider (Ctrl+N, Ctrl+F, F2, Del).</summary>
+    /// <summary>Ctrl+K her ekranda arama açar. Diğer kısayollar (F5, Ctrl+N, Ctrl+F, F2, Del) ekranın kendisindedir.</summary>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (keyData == (Keys.Control | Keys.K))
@@ -214,9 +231,13 @@ public partial class AnaForm : XtraForm
             _aramaAc();
             return true;
         }
-        if (pnlIcerik.Controls.Count > 0 && pnlIcerik.Controls[0] is ModulTabani modul && modul.Kisayol(keyData)) return true;
         return base.ProcessCmdKey(ref msg, keyData);
     }
+
+    /// <summary>Ekran türüyle (PersonelModulu) veya kayıt türüyle (TamZamanliPersonel → Personel ekranı) arar.</summary>
+    private ModulTabani? EkranBul(Type tur) => typeof(ModulTabani).IsAssignableFrom(tur)
+        ? _moduller.FirstOrDefault(tur.IsInstanceOfType)
+        : _moduller.FirstOrDefault(m => m.KayitTuru is { } k && k.IsAssignableFrom(tur));
 
     /// <summary>Hangi ekran olduğu önemli değil: hepsi ModulTabani olduğu için aynı şekilde açılır. Geçiş anındadır.</summary>
     private void Ac(ModulTabani modul)

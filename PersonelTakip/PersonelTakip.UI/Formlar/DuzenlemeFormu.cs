@@ -63,7 +63,9 @@ public abstract class DuzenlemeFormu : XtraForm
         base.OnLoad(e);
         // Başlık, bant ve alt satırlar gibi yanaşan her parça kendi yüksekliğini getirir.
         var seritler = Controls.Cast<Control>().Where(c => c.Visible && c.Dock is DockStyle.Top or DockStyle.Bottom).Sum(c => c.Height);
-        ClientSize = new Size(En, seritler + _duzen.Root.MinSize.Height + 8);
+        // Çok alanlı formlar küçük ekranda taşmasın: ekrana sığmayan kısım kaydırılır.
+        var sigan = Screen.FromControl(this).WorkingArea.Height - (Height - ClientSize.Height) - 40;
+        ClientSize = new Size(En, Math.Min(seritler + _duzen.Root.MinSize.Height + 8, sigan));
     }
 
     protected abstract void SonucuOlustur();

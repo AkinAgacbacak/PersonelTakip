@@ -249,6 +249,17 @@ public class Veritabani
             YuklemeTarihi DATE NOT NULL,
             BitisTarihi DATE NULL,
             Aciklama NVARCHAR(500) NOT NULL)
+        """,
+        // Yeni personel sihirbazı: özlüğe görev, ödeme ve evrak bilgisi; geçici şifreli hesap.
         """
+        IF COL_LENGTH(N'Ozluk', N'Iban') IS NULL
+        ALTER TABLE Ozluk ADD AcilYakinlik NVARCHAR(30) NOT NULL CONSTRAINT DF_Ozluk_AcilYakinlik DEFAULT N'',
+            Cinsiyet NVARCHAR(20) NOT NULL CONSTRAINT DF_Ozluk_Cinsiyet DEFAULT N'Belirtilmedi',
+            Unvan NVARCHAR(100) NOT NULL CONSTRAINT DF_Ozluk_Unvan DEFAULT N'',
+            SgkMeslekKodu NVARCHAR(7) NOT NULL CONSTRAINT DF_Ozluk_Meslek DEFAULT N'',
+            Iban NVARCHAR(26) NOT NULL CONSTRAINT DF_Ozluk_Iban DEFAULT N'',
+            Evraklar INT NOT NULL CONSTRAINT DF_Ozluk_Evraklar DEFAULT 0
+        """,
+        "IF COL_LENGTH(N'Kullanici', N'SifreDegistirmeli') IS NULL ALTER TABLE Kullanici ADD SifreDegistirmeli BIT NOT NULL CONSTRAINT DF_Kullanici_SifreDegistirmeli DEFAULT 0"
     ];
 }

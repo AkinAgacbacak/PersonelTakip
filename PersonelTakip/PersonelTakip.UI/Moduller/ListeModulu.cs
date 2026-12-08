@@ -8,6 +8,7 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using PersonelTakip.Core;
 using PersonelTakip.UI.Tasarim;
 
@@ -35,6 +36,16 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
     private bool _dolduruluyor;
     private Action<int>? _sekmeSec;
     private int _sekmeSayisi;
+    private readonly SearchControl _arama;
+    private readonly Dictionary<string, Func<T, object?>> _hesaplilar = [];
+    private Action<T>? _ciftTiklama;
+    private readonly List<ComboBoxEdit> _suzgecKutulari = [];
+    private string[] _sekmeAdlari = [];
+    private readonly Dictionary<string, BaglantiBilgisi> _baglantilar = [];
+    private (int Satir, GridColumn? Kolon) _ustundeki = (GridControl.InvalidRowHandle, null);
+
+    /// <summary>Tıklanınca başka ekrana götüren hücre. Uygun değilse düz yazı gibi görünür.</summary>
+    private record BaglantiBilgisi(string Ipucu, Func<T, bool> Uygun, Action<T> Git);
 
     private record SatirDugmesi(string Metin, DugmeTuru Tur, Action<T> Islem, Func<T, bool> Gorunur);
 
@@ -53,6 +64,18 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
             if (e.Button != MouseButtons.Left || _gorunum.GetRow(e.RowHandle) is not T satir) return;
             if (e.Column == _menuKolonu) MenuAc(e.Location);
             else if (_satirDugmeleri.TryGetValue(e.Column, out var d) && d.Gorunur(satir)) BeginInvoke(() => d.Islem(satir));
+            else if (Bag(e.Column, satir) is { } bag) BeginInvoke(() => bag.Git(satir));
+        };
+        // Bağlantılı hücrenin üstüne gelince el imleci, altı çizili yazı ve ipucu.
+        _gorunum.MouseMove += (_, e) => UstundekiniAyarla(_gorunum.CalcHitInfo(e.Location));
+        _tablo.MouseLeave += (_, _) => UstundekiniAyarla(null);
+        _tablo.ToolTipController = new DevExpress.Utils.ToolTipController();
+        _tablo.ToolTipController.GetActiveObjectInfo += (_, e) =>
+        {
+            if (e.SelectedControl != _tablo) return;
+            var yer = _gorunum.CalcHitInfo(e.ControlMousePosition);
+            if (yer.InRowCell && _gorunum.GetRow(yer.RowHandle) is T s && Bag(yer.Column, s) is { } b)
+                e.Info = new DevExpress.Utils.ToolTipControlInfo($"{yer.RowHandle}:{yer.Column.FieldName}", b.Ipucu);
         };
         _gorunum.PopupMenuShowing += (_, e) =>
         {
@@ -64,8 +87,7 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         {
             // F2 ve Del, satır menüsündeki "Düzenle" ve "Sil" ile aynı işi yapar; yalnızca tablo odaktayken.
             var kisayol = e.KeyCode switch { Keys.F2 => "Düzenle", Keys.Delete => "Sil", _ => null };
-            if (kisayol is not null && e.Modifiers == Keys.None && _gorunum.GetFocusedRow() is T odak
-                && _satirIslemleri.FirstOrDefault(s => s.Metin == kisayol) is { Islem: { } islem })
+            if (kisayol is not null && e.Modifiers == Keys.None && _gorunum.GetFocusedRow() is T odak && Islem(kisayol) is { } islem)
             {
                 e.Handled = true;
                 BeginInvoke(() => islem(odak));
@@ -75,10 +97,24 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
             e.Handled = true;
             MenuAc(new Point(40, 60));
         };
+        // Çift tıklama: modülün seçtiği iş, yoksa "Düzenle", yoksa satırdaki ilk düğme.
+        _gorunum.DoubleClick += (_, _) =>
+        {
+            var yer = _gorunum.CalcHitInfo(_tablo.PointToClient(MousePosition));
+            if (!yer.InRowCell || yer.Column == _menuKolonu || _satirDugmeleri.ContainsKey(yer.Column)
+                || _gorunum.GetRow(yer.RowHandle) is not T satir) return;
+            var islem = _ciftTiklama ?? Islem("Düzenle")
+                ?? _satirDugmeleri.Values.FirstOrDefault(d => d.Gorunur(satir))?.Islem;
+            if (islem is not null) BeginInvoke(() => islem(satir));
+        };
+        _gorunum.CustomUnboundColumnData += (_, e) =>
+        {
+            if (e.IsGetData && e.Row is T satir && _hesaplilar.TryGetValue(e.Column.FieldName, out var deger)) e.Value = deger(satir);
+        };
 
-        var arama = new SearchControl { Client = _tablo, Width = 210, Name = "Ara" };
-        arama.Properties.NullValuePrompt = "Ara (Ctrl+F)";
-        Kontrol(arama);
+        _arama = new SearchControl { Client = _tablo, Width = 210, Name = "Ara" };
+        _arama.Properties.NullValuePrompt = "Ara (Ctrl+F)";
+        Kontrol(_arama);
 
         _tablo.SizeChanged += (_, _) => { if (_tablo.DataSource is not null && _tablo.IsHandleCreated) Sigdir(); };
 
@@ -100,10 +136,12 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
     }
 
     /// <summary>
-    /// Kaydı seçip görünür yapar. Açık sekmede yoksa sırayla öbür sekmelere bakar; süzgeç ve arama kutusu temizlenmez.
+    /// Kaydı seçip görünür yapar. Arama ve süzgeçler temizlenir ki kayıt gizli kalmasın;
+    /// açık sekmede yoksa sırayla öbür sekmelere bakar.
     /// </summary>
     public override void Odakla(int kayitId)
     {
+        Temizle();
         if (Sec()) return;
         for (var i = 0; i < _sekmeSayisi; i++)
         {
@@ -114,7 +152,7 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         bool Sec()
         {
             for (var satir = 0; satir < _gorunum.RowCount; satir++)
-                if (_gorunum.GetRow(satir) is Varlik v && v.Id == kayitId)
+                if (_gorunum.GetRow(satir) is T v && KayitId(v) == kayitId)
                 {
                     _gorunum.FocusedRowHandle = satir;
                     _gorunum.SelectRow(satir);
@@ -123,6 +161,74 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
                 }
             return false;
         }
+    }
+
+    public override Type? KayitTuru => typeof(Varlik).IsAssignableFrom(typeof(T)) ? typeof(T) : null;
+
+    /// <summary>Satırın temsil ettiği kaydın numarası. Özet satırları (ör. DepartmanOzeti) bunu ezer.</summary>
+    protected virtual int? KayitId(T satir) => (satir as Varlik)?.Id;
+
+    /// <summary>Arama kutusuna yazar; başka ekrandan gelen bağlantılar kullanır.</summary>
+    public void Ara(string metin)
+    {
+        _arama.Text = metin;
+        _gorunum.ApplyFindFilter(metin);
+    }
+
+    /// <summary>Adıyla sekme seçer (ör. "Bekleyenler"). Öyle bir sekme yoksa bir şey yapmaz.</summary>
+    public void SekmeSec(string ad)
+    {
+        var i = Array.IndexOf(_sekmeAdlari, ad);
+        if (i >= 0) _sekmeSec!(i);
+    }
+
+    /// <summary>Adıyla süzgeç seçer (ör. "Departman" = "Muhasebe"). Değer listede yoksa süzgeç "Tümü" kalır.</summary>
+    public void Suz(string ad, string? deger)
+    {
+        if (_suzgecKutulari.FirstOrDefault(k => k.Name == ad) is not { } kutu) return;
+        kutu.EditValue = deger is not null && kutu.Properties.Items.Contains(deger) ? deger : Tumu;
+    }
+
+    public override void Temizle()
+    {
+        if (_arama.Text != "") Ara("");
+        foreach (var kutu in _suzgecKutulari) kutu.EditValue = Tumu;
+    }
+
+    /// <summary>
+    /// Kolonu bağlantı yapar: mavi yazı, üstüne gelince el imleci ve ipucu, tıklanınca <paramref name="git"/>.
+    /// <paramref name="uygun"/> false dönen satırda (ör. zimmet sayısı 0) hücre düz yazı kalır.
+    /// </summary>
+    protected void Baglanti(string alan, string ipucu, Action<T> git, Func<T, bool>? uygun = null) =>
+        _baglantilar[alan] = new BaglantiBilgisi(ipucu, uygun ?? (_ => true), git);
+
+    /// <summary>
+    /// "Personel.AdSoyad", "Departman.Ad" gibi başka bir kayda ait kolonlar kendiliğinden o kaydın ekranına bağlanır.
+    /// Satırın kendisi Varlik değilse (ör. puantaj satırı) "AdSoyad" kolonu satırın Personel'ine bağlanır.
+    /// </summary>
+    private void KendiligindenBagla(string alan, string baslik)
+    {
+        var kok = alan.Contains('.') ? alan[..alan.IndexOf('.')]
+            : alan == "AdSoyad" && !typeof(Varlik).IsAssignableFrom(typeof(T)) ? "Personel" : null;
+        if (kok is null || typeof(T).GetProperty(kok) is not { } ozellik || !typeof(Varlik).IsAssignableFrom(ozellik.PropertyType)) return;
+        Baglanti(alan, $"{baslik} kaydını aç", s => KaydaGit((Varlik)ozellik.GetValue(s)!),
+            s => KaydaGidilebilir(ozellik.GetValue(s) as Varlik));
+    }
+
+    private BaglantiBilgisi? Bag(GridColumn? kolon, T satir) =>
+        kolon is not null && _baglantilar.TryGetValue(kolon.FieldName, out var b) && b.Uygun(satir) ? b : null;
+
+    private void UstundekiniAyarla(GridHitInfo? yer)
+    {
+        var yeni = yer is { InRowCell: true } && _gorunum.GetRow(yer.RowHandle) is T s && Bag(yer.Column, s) is not null
+            ? (yer.RowHandle, yer.Column)
+            : (GridControl.InvalidRowHandle, (GridColumn?)null);
+        if (yeni == _ustundeki) return;
+        var eski = _ustundeki;
+        _ustundeki = yeni;
+        if (eski.Kolon is not null) _gorunum.InvalidateRowCell(eski.Satir, eski.Kolon);
+        if (yeni.Item2 is not null) _gorunum.InvalidateRowCell(yeni.Item1, yeni.Item2);
+        _tablo.Cursor = yeni.Item2 is null ? Cursors.Default : Cursors.Hand;
     }
 
     /// <summary>Kolonlar sığıyorsa genişliği paylaşır. Sığmıyorsa metin kesilmez, tablo yana kayar.</summary>
@@ -143,6 +249,35 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
             _gorunum.Columns.Sum(k => k.Width) <= _tablo.Width - SystemInformation.VerticalScrollBarWidth;
     }
 
+    /// <summary>Çift tıklamada yapılacak iş. Verilmezse "Düzenle" işlemi veya satırdaki ilk düğme çalışır.</summary>
+    protected void CiftTiklama(Action<T> islem) => _ciftTiklama = islem;
+
+    private Action<T>? Islem(string metin) => _satirIslemleri.FirstOrDefault(i => i.Metin == metin).Islem;
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.F))
+        {
+            _arama.Focus();
+            _arama.SelectAll();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    /// <summary>Varlıkta olmayan, satırdan hesaplanan sütun (ör. kıdem, bugünkü durum). Sıralama ve aramada da çalışır.</summary>
+    protected void Hesapli<TDeger>(string alan, string baslik, Func<T, TDeger> deger, string? bicim = null, bool toplam = false)
+    {
+        _hesaplilar[alan] = s => deger(s);
+        Kolon(alan, baslik, bicim, toplam);
+        var tur = Nullable.GetUnderlyingType(typeof(TDeger)) ?? typeof(TDeger);
+        _gorunum.Columns[alan].UnboundType = tur == typeof(decimal) ? UnboundColumnType.Decimal
+            : tur == typeof(int) ? UnboundColumnType.Integer
+            : tur == typeof(DateTime) ? UnboundColumnType.DateTime
+            : tur == typeof(string) ? UnboundColumnType.String
+            : UnboundColumnType.Object;
+    }
+
     /// <summary>Satırın sonundaki "..." menüsüne ekler. Menü sağ tık ve Enter ile de açılır.</summary>
     protected void SatirIslemi(string metin, Action<T> islem)
     {
@@ -161,6 +296,7 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         kutu.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
         kutu.Properties.CustomDisplayText += (_, e) => { if (Equals(e.Value, Tumu)) e.DisplayText = $"{ad}: {Tumu}"; };
         kutu.EditValue = Tumu;
+        _suzgecKutulari.Add(kutu);
         kutu.EditValueChanged += (_, _) => { if (!_dolduruluyor) Yenile(); };
         _suzgecler.Add(v => Equals(kutu.EditValue, Tumu) || deger(v) == kutu.EditValue as string);
         _suzgecDoldur.Add(veriler =>
@@ -181,6 +317,7 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         var dugmeler = sekmeler.Select((s, i) => new Dugme(s.Ad, i == 0 ? DugmeTuru.Ana : DugmeTuru.Normal)).ToArray();
         _suzgecler.Add(v => sekmeler[secili].Uygun(v));
         _sekmeSayisi = sekmeler.Length;
+        _sekmeAdlari = sekmeler.Select(s => s.Ad).ToArray();
         _sekmeSec = i =>
         {
             secili = i;
@@ -207,7 +344,14 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
     protected void Kolon(string alan, string baslik, string? bicim = null, bool toplam = false)
     {
         var kolon = _gorunum.Columns.AddVisible(alan, baslik);
+        if (_gorunum.Columns.Count == 1)
+        {
+            // İlk sütunun altında, arama ve süzgeçten sonra kalan kayıt sayısı.
+            _gorunum.OptionsView.ShowFooter = true;
+            kolon.Summary.Add(new GridColumnSummaryItem(SummaryItemType.Count, alan, "{0} kayıt"));
+        }
         if (KisiKolonu(kolon)) kolon.MinWidth = 180;
+        KendiligindenBagla(alan, baslik);
         if (bicim is not null)
         {
             kolon.DisplayFormat.FormatType = FormatType.Custom;
@@ -324,12 +468,24 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
             Zemin();
             var boy = Math.Min(32, r.Height - 8);
             Cizim.Avatar(g, e.DisplayText, new Rectangle(r.X + 6, r.Y + (r.Height - boy) / 2, boy, boy));
-            Cizim.Yazi(g, e.DisplayText, e.Appearance.Font, new Rectangle(r.X + boy + 14, r.Y, r.Width - boy - 16, r.Height), Tema.Yazi, Cizim.Sol);
+            var bagli = Bag(e.Column, satir) is not null;
+            using var yazi = BaglantiFontu(e.Appearance.Font, e);
+            Cizim.Yazi(g, e.DisplayText, yazi ?? e.Appearance.Font, new Rectangle(r.X + boy + 14, r.Y, r.Width - boy - 16, r.Height),
+                bagli ? Tema.AnaRenk : Tema.Yazi, Cizim.Sol);
         }
         else if (Tema.DurumRengi(e.CellValue) is { } renk)
         {
             Zemin();
             Cizim.Rozet(g, e.DisplayText, renk, r);
+        }
+        else if (Bag(e.Column, satir) is not null && e.DisplayText != "")
+        {
+            // Bağlantı hücresi: mavi, üstüne gelinince altı çizili. Sayılar sağa yaslı kalır.
+            Zemin();
+            using var yazi = BaglantiFontu(e.Appearance.Font, e);
+            var sag = e.Column.ColumnType != typeof(string) && e.CellValue is IConvertible and not string and not Enum;
+            Cizim.Yazi(g, e.DisplayText, yazi ?? e.Appearance.Font, new Rectangle(r.X + 4, r.Y, r.Width - 10, r.Height), Tema.AnaRenk,
+                sag ? TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding : Cizim.Sol);
         }
 
         void Zemin()
@@ -338,6 +494,10 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
             e.Handled = true;
         }
     }
+
+    /// <summary>Fare bağlantı hücresinin üstündeyse altı çizili yazı tipi; değilse null.</summary>
+    private Font? BaglantiFontu(Font font, RowCellCustomDrawEventArgs e) =>
+        _ustundeki.Satir == e.RowHandle && _ustundeki.Kolon == e.Column ? new Font(font, font.Style | FontStyle.Underline) : null;
 
     private void DisaAktar(string filtre, Action<string> kaydet)
     {

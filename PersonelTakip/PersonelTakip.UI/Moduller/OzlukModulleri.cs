@@ -16,7 +16,8 @@ public record OzlukSatiri(Personel Personel, Ozluk? Ozluk, int BelgeSayisi, Date
     public int? Yas => Ozluk?.Yas(DateTime.Today);
     public string Telefon => Ozluk?.Telefon ?? "";
     public string AcilKisi => Ozluk is { AcilKisi: not "" } o ? $"{o.AcilKisi} {o.AcilTelefon}".Trim() : "";
-    public string Eksik => Ozluk is null ? "Bilgi yok" : Ozluk.TcKimlikNo == "" ? "TC yok" : BelgeSayisi == 0 ? "Belge yok" : "";
+    public string Eksik => Ozluk is null ? "Bilgi yok" : Ozluk.TcKimlikNo == "" ? "TC yok" : BelgeSayisi == 0 ? "Belge yok"
+        : Ozluk.EksikEvraklar.Any() ? $"{Ozluk.EksikEvraklar.Count()} evrak eksik" : Ozluk.Iban == "" ? "IBAN yok" : "";
 }
 
 [System.ComponentModel.DesignerCategory("Code")]

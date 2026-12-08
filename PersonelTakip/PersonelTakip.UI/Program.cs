@@ -1,5 +1,6 @@
 using System.Globalization;
 using DevExpress.XtraEditors;
+using PersonelTakip.Core;
 using PersonelTakip.Core.Entegrasyon;
 using PersonelTakip.Data;
 using PersonelTakip.UI.Formlar;
@@ -32,6 +33,12 @@ static class Program
             {
                 using var giris = new GirisForm(depolar);
                 if (giris.ShowDialog() != DialogResult.OK) return;
+                if (giris.Sonuc!.SifreDegistirmeli)
+                {
+                    // Geçici şifreyle girildi: kendi şifresini belirlemeden ana ekran açılmaz.
+                    using var ilk = new SifreForm(new KullaniciServisi(depolar.Kullanicilar), giris.Sonuc, eskiSor: false, ilkGiris: true);
+                    if (ilk.ShowDialog() != DialogResult.OK) continue;
+                }
 
                 using var ana = new AnaForm(depolar, entegrasyon, giris.Sonuc!) { WindowState = FormWindowState.Maximized };
                 Application.Run(ana);

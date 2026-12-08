@@ -24,6 +24,13 @@ public abstract class DonemRaporu<T> : ListeModulu<T> where T : class
         CiktiDugmeleri(DugmeTuru.Ana);
     }
 
+    /// <summary>Başka ekrandan gelinince dönemi seçer: 0 günlük, 1 haftalık, 2 aylık.</summary>
+    public void Donem(int tur, DateTime tarih)
+    {
+        _tarih.DateTime = tarih.Date;
+        _donem.SelectedIndex = tur;
+    }
+
     protected List<PuantajGunu> Gunler()
     {
         var t = _tarih.DateTime.Date;
@@ -62,6 +69,8 @@ public class PuantajDetayModulu : DonemRaporu<PuantajGunu>
         Kolon("FazlaSaat", "Fazla (sa)", "n2", toplam: true);
         Kolon("TatilAdi", "Tatil");
         Kolon("Mazeret", "Mazeret");
+        Suzgec("Departman", g => g.Personel.Departman?.Ad);
+        Suzgec("Durum", g => g.Durum.Metin());
     }
 
     protected override List<PuantajGunu> Verileri() => Gunler();

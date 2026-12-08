@@ -26,7 +26,7 @@ public class PuantajModulu : ListeModulu<GirisCikis>
         _pdks = pdks;
         _kullanici = kullanici;
         _kendim = new KendiIslemi(depolar, pdks, kullanici);
-        _yonetebilir = kullanici.Rol != Rol.Personel;
+        _yonetebilir = kullanici.Var(Yetki.PuantajYaz);
 
         ZamanCizgisi("Giris", "Giriş", k => k.Suphe != "" ? Tema.Tehlike : k.Cikis is null ? Tema.Basari : Tema.Notr);
         Kolon("Personel.AdSoyad", "Personel");

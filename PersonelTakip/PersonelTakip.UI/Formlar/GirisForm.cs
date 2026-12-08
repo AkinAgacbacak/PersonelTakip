@@ -60,18 +60,23 @@ public class GirisForm : DuzenlemeFormu
         var yonetici = new Dugme("Örnek Yönetici");
         yonetici.Click += (_, _) => Gir(new Kullanici("Örnek Yönetici", Rol.Yonetici));
 
-        var personel = new Dugme("Örnek Personel");
-        personel.Click += (_, _) =>
-        {
-            if (depolar.Personeller.HepsiniGetir().Count == 0)
+        // Her görev rolü için uygun bir örnek kişi: şube rolüne şubesi, departman rolüne departmanı olan biri.
+        var roller = new DevExpress.Utils.Menu.DXPopupMenu();
+        foreach (var rol in Enum.GetValues<Rol>().Where(r => r != Rol.Yonetici))
+            roller.Items.Add(new DevExpress.Utils.Menu.DXMenuItem(rol.Metin(), (_, _) =>
             {
-                if (!Mesaj.Onay(this, "Henüz personel yok. Örnek veri yüklensin mi?")) return;
-                OrnekVeri.Yukle(depolar, uretici: new OrnekBelgeler());
-            }
-            var ilk = depolar.Personeller.HepsiniGetir()[0];
-            Gir(new Kullanici(ilk.AdSoyad, Rol.Personel, ilk));
-        };
-        AltSatir("Örnek giriş (şifresiz, yalnızca Debug)", yonetici, personel);
+                if (depolar.Personeller.HepsiniGetir().Count == 0)
+                {
+                    if (!Mesaj.Onay(this, "Henüz personel yok. Örnek veri yüklensin mi?")) return;
+                    OrnekVeri.Yukle(depolar, uretici: new OrnekBelgeler());
+                }
+                var kapsam = YetkiProfili.Kapsami(rol);
+                var kisi = depolar.Personeller.HepsiniGetir().First(p =>
+                    kapsam != Kapsam.Sube && kapsam != Kapsam.Departman || kapsam == Kapsam.Sube && p.Sube is not null
+                    || kapsam == Kapsam.Departman && p.Departman is not null);
+                Gir(new Kullanici($"{kisi.AdSoyad}", rol, kisi));
+            }));
+        AltSatir("Örnek giriş (şifresiz, yalnızca Debug)", yonetici, Dugme.Menulu("Örnek Rol", DugmeTuru.Normal, roller));
     }
 
     private void Gir(Kullanici kullanici)
