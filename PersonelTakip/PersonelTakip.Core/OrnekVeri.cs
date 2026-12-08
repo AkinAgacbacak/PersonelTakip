@@ -58,6 +58,7 @@ public static class OrnekVeri
         CihazlariEkle(depolar);
         ZimmetleriEkle(depolar, simdi.Date);
         OzlukleriEkle(depolar, simdi.Date, uretici);
+        IseGirisBilgileriniDoldur(depolar);
         if (uretici is not null) EskiBelgeleriYenile(depolar, simdi.Date, uretici);
     }
 
@@ -84,6 +85,31 @@ public static class OrnekVeri
             });
         }
         BelgeleriEkle(depolar, bugun, uretici);
+    }
+
+    /// <summary>
+    /// Özlükteki işe giriş alanlarını (unvan, acil kişi yakınlığı, IBAN, teslim alınan evraklar) doldurur.
+    /// Yalnızca bu alanları hiç doldurulmamış kayıtlara dokunur; böylece eski veritabanları da güncellenir.
+    /// IBAN'lar mod-97 kuralına uyan uydurma numaralardır. Bazı kişilerde evrak veya IBAN bilerek eksik bırakılır.
+    /// </summary>
+    private static void IseGirisBilgileriniDoldur(Depolar depolar)
+    {
+        string[] unvanlar = ["Uzmanı", "Kıdemli Uzmanı", "Teknisyeni", "Operatörü", "Sorumlusu", "Asistanı"];
+        string[] yakinliklar = ["Eşi", "Annesi", "Babası", "Kardeşi"];
+        var ozlukler = depolar.Ozlukler.HepsiniGetir().OrderBy(o => o.AdSoyad).ToList();
+        for (var i = 0; i < ozlukler.Count; i++)
+        {
+            var o = ozlukler[i];
+            if (o.Unvan != "" || o.Iban != "" || o.Evraklar != IseGirisEvraki.Yok) continue;
+            var departman = o.Personel.Departman?.Ad ?? "Merkez";
+            o.Unvan = $"{departman} {unvanlar[i % unvanlar.Length]}";
+            o.AcilYakinlik = yakinliklar[i % yakinliklar.Length];
+            if (i % 6 != 5) o.Iban = Iban.Olustur($"000{10 + i % 5 * 2}0{4_712_385_906_000_000L + i * 793_117_029_311L:0000000000000000}");
+            o.Evraklar = IseGirisEvraki.Zorunlu;
+            if (i % 5 == 3) o.Evraklar &= ~IseGirisEvraki.Diploma;
+            if (i % 7 == 4) o.Evraklar &= ~(IseGirisEvraki.SaglikRaporu | IseGirisEvraki.Fotograf);
+            depolar.Ozlukler.Guncelle(o);
+        }
     }
 
     /// <summary>

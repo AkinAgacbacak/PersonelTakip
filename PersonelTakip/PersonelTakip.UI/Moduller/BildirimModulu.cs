@@ -36,9 +36,9 @@ public class BildirimModulu : ModulTabani
         if (kullanici.Rol == Rol.Yonetici) Govde.Controls.Add(DuyuruKutusu());
     }
 
-    /// <summary>Yönetici yalnızca yöneticilere yazılanları, diğerleri kendilerine yazılanları görür.</summary>
+    /// <summary>Yönetici ve İK kuruma (alıcısız) yazılanları, diğerleri kendilerine yazılanları görür. İK kendisine yazılanları da görür.</summary>
     public static List<Bildirim> Benimkiler(Depolar depolar, Kullanici kullanici) => depolar.Bildirimler.HepsiniGetir()
-        .Where(b => kullanici.Rol == Rol.Yonetici ? b.Alici is null : b.Alici?.Id == kullanici.Personel!.Id).ToList();
+        .Where(b => b.Alici is null ? kullanici.GenelBildirimAlir() : b.Alici.Id == kullanici.Personel?.Id).ToList();
 
     public override void Yenile()
     {

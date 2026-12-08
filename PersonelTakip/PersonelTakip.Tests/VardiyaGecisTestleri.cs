@@ -54,4 +54,16 @@ public class VardiyaGecisTestleri
         Servis.Bitir(a, Bugun.AddDays(3));
         Assert.Equal(Bugun.AddDays(3), _d.Atamalar.HepsiniGetir().Single().Bitis);
     }
+
+    [Fact]
+    public void Atama_durumu_ve_haftalik_saat_hesaplanir()
+    {
+        var a = new VardiyaAtama(_kisi, _gunduz, Bugun, Bugun.AddDays(9));
+        Assert.Equal(("Başlayacak", "Sürüyor", "Bitti"), (a.DurumMetni(Bugun.AddDays(-1)), a.DurumMetni(Bugun.AddDays(9)), a.DurumMetni(Bugun.AddDays(10))));
+        Assert.Equal(10, a.GunSayisi);
+        Assert.Null(new VardiyaAtama(_kisi, _gunduz, Bugun).GunSayisi);
+        // 08-17, varsayılan mola düşülür; hafta içi 5 gün.
+        Assert.Equal(5, _gunduz.HaftalikGun);
+        Assert.Equal(Math.Round(_gunduz.NetDakika * 5 / 60m, 1), _gunduz.HaftalikSaat);
+    }
 }

@@ -30,10 +30,100 @@ public class Ozluk : Varlik
 
     public string AcilTelefon { get; set; } = "";
 
+    /// <summary>Acil durum kişisinin yakınlığı (eşi, annesi, kardeşi...).</summary>
+    public string AcilYakinlik { get; set; } = "";
+
+    public Cinsiyet Cinsiyet { get; set; }
+
+    /// <summary>Görev unvanı (ör. Muhasebe Uzmanı). SGK bildirgesindeki görevle uyumlu olmalı.</summary>
+    public string Unvan { get; set; } = "";
+
+    private string _meslekKodu = "";
+
+    /// <summary>SGK meslek kodu, "1234.56" biçiminde. Boş bırakılabilir.</summary>
+    public string SgkMeslekKodu
+    {
+        get => _meslekKodu;
+        set
+        {
+            var kod = (value ?? "").Trim();
+            _meslekKodu = kod == "" || System.Text.RegularExpressions.Regex.IsMatch(kod, @"^\d{4}\.\d{2}$") ? kod
+                : throw new ArgumentException("SGK meslek kodu 1234.56 biçiminde olmalı.");
+        }
+    }
+
+    private string _iban = "";
+
+    /// <summary>Maaşın yatacağı hesap. Boşluksuz, büyük harfle saklanır.</summary>
+    public string Iban
+    {
+        get => _iban;
+        set
+        {
+            var iban = Core.Iban.Sadelestir(value);
+            _iban = iban == "" || Core.Iban.Gecerli(iban) ? iban : throw new ArgumentException("IBAN geçersiz (TR ile başlayan 26 karakter).");
+        }
+    }
+
+    /// <summary>Teslim alınan işe giriş evrakları.</summary>
+    public IseGirisEvraki Evraklar { get; set; }
+
+    public IEnumerable<IseGirisEvraki> EksikEvraklar => Enum.GetValues<IseGirisEvraki>()
+        .Where(e => int.PopCount((int)e) == 1 && IseGirisEvraki.Zorunlu.HasFlag(e) && !Evraklar.HasFlag(e));
+
     public string AdSoyad => Personel.AdSoyad;
 
     public int? Yas(DateTime bugun) => DogumTarihi is not { } d ? null
         : bugun.Year - d.Year - (bugun.Date < d.Date.AddYears(bugun.Year - d.Year) ? 1 : 0);
+}
+
+public enum Cinsiyet { Belirtilmedi, Kadin, Erkek }
+
+/// <summary>İşe girişte toplanan evraklar. Adli sicil yalnızca iş gerektiriyorsa istenir, zorunlu sayılmaz.</summary>
+[Flags]
+public enum IseGirisEvraki
+{
+    Yok = 0,
+    KimlikFotokopisi = 1,
+    Ikametgah = 2,
+    Diploma = 4,
+    SaglikRaporu = 8,
+    Fotograf = 16,
+    ImzaliSozlesme = 32,
+    KvkkAydinlatma = 64,
+    AdliSicil = 128,
+    Zorunlu = KimlikFotokopisi | Ikametgah | Diploma | SaglikRaporu | Fotograf | ImzaliSozlesme | KvkkAydinlatma
+}
+
+/// <summary>Türkiye IBAN'ı: TR + 2 kontrol hanesi + 22 hane, ISO 13616 mod-97 denetimi.</summary>
+public static class Iban
+{
+    public static string Sadelestir(string? iban) => string.Concat((iban ?? "").Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
+
+    public static bool Gecerli(string iban)
+    {
+        iban = Sadelestir(iban);
+        if (iban.Length != 26 || !iban.StartsWith("TR") || !iban[2..].All(char.IsAsciiDigit)) return false;
+        // İlk dört karakter sona alınır, harfler sayıya çevrilir (A=10 ... Z=35); kalan 1 olmalı.
+        var duzen = iban[4..] + iban[..4];
+        var kalan = 0;
+        foreach (var c in duzen)
+            foreach (var h in char.IsAsciiDigit(c) ? c.ToString() : (c - 'A' + 10).ToString())
+                kalan = (kalan * 10 + (h - '0')) % 97;
+        return kalan == 1;
+    }
+
+    /// <summary>Banka kodu ve hesap numarasından kontrol hanelerini hesaplar. Örnek veri ve testler için.</summary>
+    public static string Olustur(string yirmiIkiHane)
+    {
+        for (var k = 2; k <= 98; k++)
+            if (Gecerli($"TR{k:00}{yirmiIkiHane}")) return $"TR{k:00}{yirmiIkiHane}";
+        throw new ArgumentException("IBAN oluşturulamadı.");
+    }
+
+    /// <summary>Dörtlü gruplar: TR12 0006 4000 ...</summary>
+    public static string Bicimle(string iban) => string.Join(" ", Enumerable.Range(0, (iban.Length + 3) / 4)
+        .Select(i => iban.Substring(i * 4, Math.Min(4, iban.Length - i * 4))));
 }
 
 public static class TcKimlik
@@ -110,7 +200,7 @@ public class OzlukServisi(Depolar depolar)
     /// <summary>Kişinin özlüğü yoksa ekler, varsa günceller. Aynı TC iki kişide olamaz.</summary>
     public void Kaydet(Ozluk ozluk)
     {
-        if (ozluk.TcKimlikNo != "" && depolar.Ozlukler.HepsiniGetir()
+        if (ozluk.TcKimlikNo != "" && depolar.Ozlukler.Tumu()
                 .Any(o => o.TcKimlikNo == ozluk.TcKimlikNo && o.Personel.Id != ozluk.Personel.Id))
             throw new IsKuraliException("Bu TC kimlik numarası başka bir personelde kayıtlı.");
         if (ozluk.DogumTarihi > DateTime.Today) throw new IsKuraliException("Doğum tarihi ileri bir tarih olamaz.");

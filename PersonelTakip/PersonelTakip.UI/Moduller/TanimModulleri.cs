@@ -21,6 +21,10 @@ public class VardiyaModulu : ListeModulu<Vardiya>
         Kolon("ToleransDakika", "Tolerans (dk)");
         Kolon("NetDakika", "Net Çalışma (dk)");
         Kolon("Gunler", "Günler");
+        Kolon("HaftalikSaat", "Haftalık Saat", "0.0");
+        Hesapli("Atanan", "Atanan Kişi", v => _atanan.GetValueOrDefault(v.Id));
+        Baglanti("Atanan", "Bu vardiyadaki kişileri listele", v => Git<AtamaModulu>(m => m.Suz("Vardiya", v.Ad)),
+            v => _atanan.GetValueOrDefault(v.Id) > 0 && Gidilebilir<AtamaModulu>());
 
         UstDugme("Ekle", () => FormAc(null), DugmeTuru.Ana);
         SatirIslemi("Düzenle", FormAc);
@@ -31,7 +35,15 @@ public class VardiyaModulu : ListeModulu<Vardiya>
         CiktiDugmeleri();
     }
 
-    protected override List<Vardiya> Verileri() => Depolar.Vardiyalar.HepsiniGetir();
+    /// <summary>Vardiya Id → bugün süren ataması olan kişi sayısı.</summary>
+    private Dictionary<int, int> _atanan = [];
+
+    protected override List<Vardiya> Verileri()
+    {
+        _atanan = Depolar.Atamalar.HepsiniGetir().Where(a => a.Kapsar(DateTime.Today))
+            .GroupBy(a => a.Vardiya.Id).ToDictionary(g => g.Key, g => g.Select(a => a.Personel.Id).Distinct().Count());
+        return Depolar.Vardiyalar.HepsiniGetir();
+    }
 
     private void FormAc(Vardiya? vardiya)
     {
@@ -54,7 +66,11 @@ public class AtamaModulu : ListeModulu<VardiyaAtama>
         Kolon("Vardiya.Ad", "Vardiya");
         Kolon("Baslangic", "Başlangıç", "dd.MM.yyyy");
         Kolon("Bitis", "Bitiş", "dd.MM.yyyy");
+        Hesapli("Saatler", "Saatler", a => $"{a.Vardiya.Baslangic:hh\\:mm}-{a.Vardiya.Bitis:hh\\:mm}");
+        Kolon("GunSayisi", "Gün");
+        Hesapli("DurumMetni", "Durum", a => a.DurumMetni(DateTime.Today));
         Suzgec("Vardiya", a => a.Vardiya.Ad);
+        Suzgec("Durum", a => a.DurumMetni(DateTime.Today));
         Sekmeler(("Güncel", a => a.Bitis is null || a.Bitis >= DateTime.Today), ("Tümü", _ => true));
 
         UstDugme("Ata", () => Ata(this, Depolar, null), DugmeTuru.Ana);
@@ -118,8 +134,11 @@ public class CihazModulu : ListeModulu<Cihaz>
     public CihazModulu(Depolar depolar) : base(depolar)
     {
         Kolon("Personel.AdSoyad", "Personel");
+        Kolon("Personel.Departman.Ad", "Departman");
+        Kolon("Personel.Sube.Ad", "Şube");
         Kolon("Ad", "Bilgisayar");
         Kolon("Durum", "Durum");
+        Suzgec("Durum", c => c.Durum.Metin());
         SatirdaDugme("Onayla", DugmeTuru.Ana, c => c.Durum != OnayDurumu.Onaylandi, c => Calistir(() => DurumYaz(c, OnayDurumu.Onaylandi)));
         SatirdaDugme("Engelle", DugmeTuru.Tehlike, c => c.Durum != OnayDurumu.Reddedildi, c => Calistir(() => DurumYaz(c, OnayDurumu.Reddedildi)));
         SatirIslemi("Sil", c =>

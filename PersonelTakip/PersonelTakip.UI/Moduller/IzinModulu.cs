@@ -29,6 +29,7 @@ public class IzinModulu : ListeModulu<Izin>
         if (yonetici) Sekmeler(("Bekleyenler", Bekliyor), ("Tüm Talepler", _ => true));
         Suzgec("Tür", i => i.Tur.Metin());
         Suzgec("Durum", i => i.Durum.Metin());
+        Suzgec("Departman", i => i.Personel.Departman?.Ad);
         UstDugme("Talep Ekle", () =>
         {
             using var form = new IzinForm(Depolar.Personeller.HepsiniGetir());

@@ -85,6 +85,7 @@ class SayiKarti : Kart
     private readonly Canlandirma _sayma;
     private string _aciklama = "";
     private int _sayi;
+    private bool _tiklanir;
 
     public SayiKarti(string ad, string simge, Color renk) : base(canli: true)
     {
@@ -92,6 +93,18 @@ class SayiKarti : Kart
         _simge = simge;
         _renk = renk;
         _sayma = new Canlandirma(_ => Invalidate(), 500);
+    }
+
+    /// <summary>Kartı ayrıntıya götüren düğmeye çevirir: el imleci, ipucu, sağ altta ok; Enter/boşluk da çalıştırır.</summary>
+    public void Tiklaninca(string ipucu, Action islem)
+    {
+        _tiklanir = true;
+        Cursor = Cursors.Hand;
+        TabStop = true;
+        AccessibleRole = AccessibleRole.PushButton;
+        Ipucu.Ver(this, ipucu);
+        Click += (_, _) => islem();
+        KeyDown += (_, e) => { if (e.KeyCode is Keys.Enter or Keys.Space) islem(); };
     }
 
     /// <summary>Sayı sıfırdan hedefe doğru sayar.</summary>
@@ -108,10 +121,12 @@ class SayiKarti : Kart
         var en = Width - 96;
         Cizim.Yazi(g, _ad, AdFontu, new Rectangle(24, 18, en, 20), Tema.Yazi, Cizim.Sol);
         Cizim.Yazi(g, ((int)Math.Round(_sayi * _sayma.Deger)).ToString(), SayiFontu, new Rectangle(22, 38, en, 38), _renk, Cizim.Sol);
-        Cizim.Yazi(g, _aciklama, AltFont, new Rectangle(24, 77, Width - 48, 18), Tema.SolukYazi, Cizim.Sol);
+        Cizim.Yazi(g, _aciklama, AltFont, new Rectangle(24, 77, Width - (_tiklanir ? 104 : 48), 18), Tema.SolukYazi, Cizim.Sol);
         var kutu = new Rectangle(Width - 64, 24, 40, 40);
         Cizim.Doldur(g, kutu, 8, Cizim.Pastel(_renk));
         Cizim.Simge(g, _simge, 14F, kutu, _renk);
+        if (_tiklanir) Cizim.Yazi(g, "Aç ›", AltFont, new Rectangle(Width - 74, 77, 50, 18), _renk,
+            TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 
     protected override void Dispose(bool disposing)

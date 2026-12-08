@@ -14,7 +14,8 @@ public class KullaniciForm : DuzenlemeFormu
     private readonly TextEdit _sifre;
     private readonly TextEdit _tekrar;
 
-    public KullaniciForm(KullaniciServisi servis, List<Personel> personeller) : base("Yeni Kullanıcı", 290)
+    /// <param name="roller">Oturumdaki kişinin verebileceği roller (bkz. YetkiProfili.Verebilecegi).</param>
+    public KullaniciForm(KullaniciServisi servis, List<Personel> personeller, IReadOnlyList<Rol> roller) : base("Yeni Kullanıcı", 290)
     {
         Gorunum(Simgeler.Kilit, Tema.Gri, "Uygulamaya girebilecek bir hesap oluşturun.");
         _servis = servis;
@@ -22,6 +23,7 @@ public class KullaniciForm : DuzenlemeFormu
         _ad.Properties.MaxLength = 50;
         _rol = Alan("Rol", new ComboBoxEdit());
         _rol.EnumDoldur<Rol>();
+        foreach (var r in Enum.GetValues<Rol>().Where(r => !roller.Contains(r))) _rol.Properties.Items.Remove(r);
         _rol.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
         _personel = Alan("Personel", PersonelSecimi(personeller));
         _rol.EditValueChanged += (_, _) => _personel.Enabled = !Equals(_rol.EditValue, Rol.Yonetici);
@@ -34,6 +36,7 @@ public class KullaniciForm : DuzenlemeFormu
     {
         SifreForm.AyniMi(_sifre.Text, _tekrar.Text);
         var rol = (Rol)_rol.EditValue;
-        _servis.Ekle(new Kullanici(_ad.Text, rol, rol == Rol.Yonetici ? null : Secilen(_personel)), _sifre.Text);
+        _servis.Ekle(new Kullanici(_ad.Text, rol, rol == Rol.Yonetici ? null : Secilen(_personel)), _sifre.Text,
+            gecici: rol != Rol.Yonetici); // personel kendi şifresini ilk girişte belirler
     }
 }

@@ -11,6 +11,7 @@ static class Grafik
         var grafik = new ChartControl { Dock = DockStyle.Fill, BackColor = Tema.Kart, AnimationStartMode = ChartAnimationMode.OnDataChanged };
         if (!Tema.Hareketli) grafik.AnimationStartMode = ChartAnimationMode.None;
         grafik.BorderOptions.Visibility = DefaultBoolean.False;
+        grafik.RuntimeHitTesting = true; // Tiklaninca için; sonradan açılınca ilk çizimde hesaplanmıyor.
         grafik.PaletteRepository.Add("Tema", new Palette("Tema", Tema.Dizi.Select(r => new PaletteEntry(r, r)).ToArray()));
         grafik.PaletteName = "Tema";
         foreach (var ad in seriler) grafik.Series.Add(new Series(ad, tur) { ArgumentScaleType = ScaleType.Qualitative }); // "26.10" tarih sanılmasın.
@@ -31,6 +32,34 @@ static class Grafik
             eksenler.AxisX.Label.TextColor = eksenler.AxisY.Label.TextColor = Tema.SolukYazi;
         }
         return grafik;
+    }
+
+    /// <summary>
+    /// Grafiği tıklanabilir yapar. Nokta, dilim veya sütun tıklanınca <paramref name="islem"/> argümanı (ör. departman adı,
+    /// "08.12") ve seri adıyla çalışır. Çizgi ve alan grafiklerinde noktayı tam tutturmak gerekmez: tıklanan yerin argümanı alınır.
+    /// Üstüne gelince el imleci ve değer ipucu çıkar.
+    /// </summary>
+    public static void Tiklaninca(ChartControl grafik, string ipucu, Action<string, string> islem)
+    {
+        grafik.RuntimeHitTesting = true;
+        grafik.ToolTipEnabled = DefaultBoolean.True;
+        grafik.ToolTipOptions.ShowForSeries = false;
+        foreach (Series seri in grafik.Series) seri.ToolTipPointPattern = $"{{S}} · {{A}}: {{V:n0}}\r\n<i>{ipucu}</i>";
+        grafik.MouseMove += (_, e) => grafik.Cursor = Bul(e.Location) is null ? Cursors.Default : Cursors.Hand;
+        grafik.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && Bul(e.Location) is { } yer) islem(yer.Arguman, yer.Seri);
+        };
+
+        (string Arguman, string Seri)? Bul(Point nokta)
+        {
+            var bilgi = grafik.CalcHitInfo(nokta);
+            if (bilgi.SeriesPoint is { } n) return (n.Argument, bilgi.Series is Series s ? s.Name : "");
+            if (grafik.Diagram is XYDiagram xy && bilgi.InDiagram && xy.PointToDiagram(nokta) is { IsEmpty: false } koordinat
+                && koordinat.QualitativeArgument is { Length: > 0 } arguman)
+                return (arguman, "");
+            return null;
+        }
     }
 
     public static void Doldur(ChartControl grafik, int seri, IEnumerable<(string Ad, double Deger)> noktalar)

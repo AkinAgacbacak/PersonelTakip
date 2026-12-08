@@ -11,6 +11,7 @@ public class TakvimModulu : ModulTabani
     private readonly SchedulerControl _takvim = new() { Dock = DockStyle.Fill };
     private readonly SchedulerDataStorage _kayitlar = new();
     private readonly HashSet<Appointment> _tatiller = [];
+    private readonly Dictionary<Appointment, Action> _hedefler = [];
 
     public override string Baslik => "İzin Takvimi";
 
@@ -22,6 +23,7 @@ public class TakvimModulu : ModulTabani
         _takvim.ActiveViewType = SchedulerViewType.Month;
         _takvim.Start = DateTime.Today;
         VardiyaPlaniModulu.SaltOkunur(_takvim);
+        VardiyaPlaniModulu.Baglantilar(_takvim, _hedefler);
         _takvim.AppointmentViewInfoCustomizing += (_, e) =>
         {
             if (!_tatiller.Contains(e.ViewInfo.Appointment)) return;
@@ -35,6 +37,7 @@ public class TakvimModulu : ModulTabani
     {
         _kayitlar.Appointments.Clear();
         _tatiller.Clear();
+        _hedefler.Clear();
         var bugun = DateTime.Today;
         foreach (var tatil in TatilTakvimi.Olustur(Depolar).Aralik(new DateTime(bugun.Year - 1, 1, 1), new DateTime(bugun.Year + 1, 12, 31)))
         {
@@ -45,6 +48,7 @@ public class TakvimModulu : ModulTabani
             kayit.End = tatil.Gun.AddDays(1);
             kayit.Subject = tatil.ToString();
             _tatiller.Add(kayit);
+            if (Gidilebilir<TatilModulu>()) _hedefler[kayit] = () => Git<TatilModulu>(m => { m.Ara(tatil.Ad); });
             _kayitlar.Appointments.Add(kayit);
         }
         foreach (var izin in Depolar.Izinler.HepsiniGetir().Where(i => i.Durum != OnayDurumu.Reddedildi))
@@ -56,6 +60,7 @@ public class TakvimModulu : ModulTabani
             kayit.End = saatlik is null ? izin.Bitis.AddDays(1) : izin.Bitis + saatlik.BitisSaati;
             kayit.Subject = $"{izin.Personel.AdSoyad} - {izin.Tur.Metin()} ({izin.Durum.Metin()})";
             kayit.LabelKey = (int)izin.Tur + 1;
+            if (KaydaGidilebilir(izin)) _hedefler[kayit] = () => KaydaGit(izin);
             _kayitlar.Appointments.Add(kayit);
         }
     }

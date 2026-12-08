@@ -18,8 +18,11 @@ public class MesaiModulu : ListeModulu<Mesai>
         Kolon("Personel.AdSoyad", "Personel");
         Kolon("Gun", "Gün", "dd.MM.yyyy");
         Kolon("Saat", "Saat", "n2", toplam: true);
+        // Puantajlı türlerde mesai kazancın içindedir; ayrı ücret yazılmaz.
+        Hesapli("Ucret", "Tahmini Ücret (TL)", m => m.Personel.FazlaMesaiUcreti(m.Dakika) is var u and > 0 ? u : (decimal?)null, "n2", toplam: true);
         Kolon("Aciklama", "Açıklama");
         Kolon("Durum", "Durum");
+        Suzgec("Departman", m => m.Personel.Departman?.Ad);
 
         UstDugme("Ekle", () =>
         {

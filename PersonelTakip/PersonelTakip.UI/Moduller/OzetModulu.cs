@@ -17,13 +17,19 @@ public class OzetModulu : ModulTabani
     private readonly ChartControl _hafta = Grafik.Olustur(ViewType.Line, "Zamanında", "Geç", "İzinli");
     private readonly HareketKarti _hareketler = new() { Dock = DockStyle.Right, Width = 320 };
     private readonly Dugme _ornekVeri;
+    private readonly Dictionary<string, DateTime> _haftaGunleri = [];
+    private bool _baglandi;
 
     public override string Baslik => "Özet Paneli";
 
     public override string Simge => Simgeler.Ev;
 
-    public OzetModulu(Depolar depolar) : base(depolar)
+    private readonly bool _ornekVeriYukler;
+
+    /// <param name="ornekVeriYukler">"Örnek Veriyi Tamamla" yalnızca yöneticide görünür (tanımlara yazar).</param>
+    public OzetModulu(Depolar depolar, bool ornekVeriYukler = true) : base(depolar)
     {
+        _ornekVeriYukler = ornekVeriYukler;
         _departman.Series[0].LegendTextPattern = "{A}: {V}";
         _departman.Series[0].LabelsVisibility = DevExpress.Utils.DefaultBoolean.False;
         var halka = (DoughnutSeriesView)_departman.Series[0].View;
@@ -52,8 +58,47 @@ public class OzetModulu : ModulTabani
         Govde.Controls.Add(sayilar);
     }
 
+    /// <summary>
+    /// Kartlar, grafikler ve son hareketler ayrıntı ekranına götürür. Kullanıcının göremediği ekrana bağlantı kurulmaz;
+    /// bu yüzden ekran bulucu bağlandıktan sonra, ilk yenilemede kurulur.
+    /// </summary>
+    private void Bagla()
+    {
+        var gun = PuantajDetayi(DateTime.Today);
+        if (Gidilebilir<PersonelModulu>())
+        {
+            _sayilar[0].Tiklaninca("Personel listesini aç", () => Git<PersonelModulu>());
+            Grafik.Tiklaninca(_departman, "Tıklayın: departmanın personeli",
+                (departman, _) => Git<PersonelModulu>(m => { m.Suz("Departman", departman); }));
+            _hareketler.Tiklandi = p => KaydaGit(p);
+        }
+        if (Gidilebilir<PuantajDetayModulu>())
+        {
+            _sayilar[1].Tiklaninca("Bugün içeride olanları aç", () => gun(GunDurumu.Iceride));
+            _sayilar[2].Tiklaninca("Bugün izinli olanları aç", () => gun(GunDurumu.Izinli));
+            Grafik.Tiklaninca(_hafta, "Tıklayın: o günün puantajı", (arguman, seri) =>
+            {
+                if (!_haftaGunleri.TryGetValue(arguman, out var tarih)) return;
+                PuantajDetayi(tarih)(seri == "İzinli" ? GunDurumu.Izinli : null);
+            });
+        }
+        if (Gidilebilir<IzinModulu>())
+            _sayilar[3].Tiklaninca("Onay bekleyen izinleri aç", () => Git<IzinModulu>(m => { m.SekmeSec("Bekleyenler"); }));
+
+        Action<GunDurumu?> PuantajDetayi(DateTime tarih) => durum => Git<PuantajDetayModulu>(m =>
+        {
+            m.Donem(0, tarih);
+            if (durum is { } d) m.Suz("Durum", d.Metin());
+        });
+    }
+
     public override void Yenile()
     {
+        if (!_baglandi && EkranBul is not null)
+        {
+            _baglandi = true;
+            Bagla();
+        }
         var personeller = Depolar.Personeller.HepsiniGetir();
         var izinler = Depolar.Izinler.HepsiniGetir();
         var kayitlar = Depolar.GirisCikislar.HepsiniGetir();
@@ -69,12 +114,13 @@ public class OzetModulu : ModulTabani
         [
             g => g.Durum is GunDurumu.Calisti or GunDurumu.Iceride && g.GecDakika == 0, g => g.GecDakika > 0, g => g.Durum == GunDurumu.Izinli
         ];
+        _haftaGunleri.Clear();
+        foreach (var gun in Enumerable.Range(0, 7).Select(n => DateTime.Today.AddDays(n - 6))) _haftaGunleri[$"{gun:ddd d}"] = gun;
         for (var i = 0; i < olcutler.Length; i++)
-            Grafik.Doldur(_hafta, i, Enumerable.Range(0, 7).Select(n => DateTime.Today.AddDays(n - 6))
-                .Select(gun => ($"{gun:ddd d}", (double)gunler.Count(g => g.Gun == gun && olcutler[i](g)))));
+            Grafik.Doldur(_hafta, i, _haftaGunleri.Select(h => (h.Key, (double)gunler.Count(g => g.Gun == h.Value && olcutler[i](g)))));
 
         _hareketler.Goster(kayitlar);
-        _ornekVeri.Visible = _ornekVeri.Parent!.Visible = OrnekVeri.Yuklenebilir(Depolar);
+        _ornekVeri.Visible = _ornekVeri.Parent!.Visible = _ornekVeriYukler && OrnekVeri.Yuklenebilir(Depolar);
     }
 
     /// <summary>Son giriş ve çıkışlar. Sığdığı kadarını gösterir.</summary>
@@ -83,15 +129,33 @@ public class OzetModulu : ModulTabani
     {
         private static readonly Font AdFontu = Tema.Font(9F, FontStyle.Bold);
         private static readonly Font AltFont = Tema.Font(8.5F);
-        private List<(string Ad, string Islem, DateTime Zaman)> _liste = [];
+        private List<(Personel Kisi, string Islem, DateTime Zaman)> _liste = [];
+
+        /// <summary>Verilirse satırlar tıklanır: kişinin personel kaydı açılır.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public Action<Personel>? Tiklandi { get; set; }
+
+        private int Satir(Point yer) => yer.Y < 50 || (yer.Y - 50) / 48 >= _liste.Count || 100 + (yer.Y - 50) / 48 * 48 >= Height ? -1 : (yer.Y - 50) / 48;
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            Cursor = Tiklandi is not null && Satir(e.Location) >= 0 ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Button == MouseButtons.Left && Tiklandi is not null && Satir(e.Location) is var i and >= 0) Tiklandi(_liste[i].Kisi);
+        }
 
         public void Goster(List<GirisCikis> kayitlar)
         {
             _liste = kayitlar.SelectMany(k => k.Cikis is { } c
-                    ? new[] { (k.Personel.AdSoyad, "Giriş", k.Giris), (k.Personel.AdSoyad, "Çıkış", c) }
-                    : [(k.Personel.AdSoyad, "Giriş", k.Giris)])
+                    ? new[] { (k.Personel, "Giriş", k.Giris), (k.Personel, "Çıkış", c) }
+                    : [(k.Personel, "Giriş", k.Giris)])
                 .OrderByDescending(h => h.Item3).Take(20).ToList();
-            AccessibleDescription = string.Join("; ", _liste.Select(h => $"{h.Ad} {h.Islem} {h.Zaman:dd.MM HH:mm}"));
+            AccessibleDescription = string.Join("; ", _liste.Select(h => $"{h.Kisi.AdSoyad} {h.Islem} {h.Zaman:dd.MM HH:mm}"));
             Invalidate();
         }
 
@@ -100,7 +164,8 @@ public class OzetModulu : ModulTabani
             if (_liste.Count == 0) Cizim.Yazi(g, "Henüz giriş-çıkış yok", AltFont, ClientRectangle, Tema.SolukYazi);
             for (var i = 0; i < _liste.Count && 100 + i * 48 < Height; i++)
             {
-                var (ad, islem, zaman) = _liste[i];
+                var (kisi, islem, zaman) = _liste[i];
+                var ad = kisi.AdSoyad;
                 var y = 50 + i * 48;
                 Cizim.Avatar(g, ad, new Rectangle(22, y + 4, 34, 34));
                 Cizim.Yazi(g, ad, AdFontu, new Rectangle(66, y + 4, Width - 190, 18), Tema.Yazi, Cizim.Sol);

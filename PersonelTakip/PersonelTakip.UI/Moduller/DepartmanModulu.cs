@@ -15,7 +15,8 @@ public class DepartmanModulu : ListeModulu<DepartmanOzeti>
 
     public override string Simge => Simgeler.Bina;
 
-    public DepartmanModulu(Depolar depolar) : base(depolar)
+    /// <param name="ucret">Bordro yetkisi yoksa maaş sütunları gösterilmez.</param>
+    public DepartmanModulu(Depolar depolar, bool ucret = true) : base(depolar)
     {
         _servis = new DepartmanServisi(depolar);
         Kolon("Ad", "Departman");
@@ -24,8 +25,11 @@ public class DepartmanModulu : ListeModulu<DepartmanOzeti>
         Kolon("Saatlik", "Saatlik");
         Kolon("Stajyer", "Stajyer");
         Kolon("Subeler", "Şubeler");
-        Kolon("AylikMaas", "Aylık Maaş (TL)", "n2", toplam: true);
-        Kolon("OrtalamaMaas", "Ort. Maaş (TL)", "n2");
+        if (ucret)
+        {
+            Kolon("AylikMaas", "Aylık Maaş (TL)", "n2", toplam: true);
+            Kolon("OrtalamaMaas", "Ort. Maaş (TL)", "n2");
+        }
         Kolon("OrtalamaKidem", "Ort. Kıdem (yıl)", "0.0");
         Kolon("BugunGelen", "Bugün Gelen");
         Kolon("Icerde", "İçeride");
@@ -33,6 +37,16 @@ public class DepartmanModulu : ListeModulu<DepartmanOzeti>
         Kolon("DevamOrani", "Devam %", "0.0");
         Kolon("BekleyenIzin", "Bekleyen İzin");
         Kolon("AylikMesaiSaati", "Bu Ay Mesai (saat)", "0.0");
+        // Sayılar ayrıntıya götürür: kişiler Personel'e, bugünkü durumlar günlük puantaja, izinler izin ekranına.
+        Baglanti("PersonelSayisi", "Bu departmanın personelini listele", o => Git<PersonelModulu>(m => m.Suz("Departman", o.Ad)),
+            o => o.PersonelSayisi > 0 && Gidilebilir<PersonelModulu>());
+        foreach (var alan in new[] { "BugunGelen", "Icerde", "Izinli" })
+            Baglanti(alan, "Bugünkü puantajı aç", o => Git<PuantajDetayModulu>(m => { m.Donem(0, DateTime.Today); m.Suz("Departman", o.Ad); }),
+                o => Gidilebilir<PuantajDetayModulu>());
+        Baglanti("BekleyenIzin", "Bekleyen izinleri aç", o => Git<IzinModulu>(m => { m.SekmeSec("Bekleyenler"); m.Suz("Departman", o.Ad); }),
+            o => o.BekleyenIzin > 0 && Gidilebilir<IzinModulu>());
+        Baglanti("AylikMesaiSaati", "Bu departmanın fazla mesailerini aç", o => Git<MesaiModulu>(m => m.Suz("Departman", o.Ad)),
+            o => o.AylikMesaiSaati > 0 && Gidilebilir<MesaiModulu>());
         Kolon("AcikZimmet", "Açık Zimmet");
         Sekmeler(("Tümü", _ => true), ("Personeli Olanlar", o => o.PersonelSayisi > 0), ("Boş", o => o.PersonelSayisi == 0));
 
@@ -59,6 +73,10 @@ public class DepartmanModulu : ListeModulu<DepartmanOzeti>
     }
 
     protected override List<DepartmanOzeti> Verileri() => _servis.Ozetler(DateTime.Today);
+
+    public override Type? KayitTuru => typeof(Departman);
+
+    protected override int? KayitId(DepartmanOzeti satir) => satir.Departman.Id;
 
     private void Rapor(DepartmanOzeti ozet)
     {

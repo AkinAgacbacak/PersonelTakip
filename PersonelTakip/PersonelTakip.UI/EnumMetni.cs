@@ -14,7 +14,8 @@ public static class EnumMetni
         IzinTuru.Ucretsiz => "Ücretsiz",
         OnayDurumu.Onaylandi => "Onaylandı",
         Rol.Yonetici => "Yönetici",
-        Rol.SubeYetkilisi => "Şube yetkilisi",
+        Rol.SubeYetkilisi or Rol.InsanKaynaklari or Rol.Muhasebe or Rol.DepartmanYoneticisi or Rol.VardiyaAmiri
+            => YetkiProfili.RolAdi((Rol)deger),
         IslemYontemi.KonumSecimi => "Konum seçimi",
         IslemYontemi.SubeQr => "Şube QR",
         IslemYontemi.KisiselQr => "Kişisel QR",
