@@ -70,12 +70,12 @@ class Harita : XtraUserControl
         var yaricap = (float)(_sube.YaricapMetre / MetrePiksel(konum, _yakinlik));
         var (ox, oy) = (Width / 2F, Height / 2F);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using (var dolgu = new SolidBrush(Color.FromArgb(60, Tema.Mavi)))
+        using (var dolgu = new SolidBrush(Color.FromArgb(60, Tema.AnaRenk)))
             g.FillEllipse(dolgu, ox - yaricap, oy - yaricap, 2 * yaricap, 2 * yaricap);
-        using (var kalem = new Pen(Tema.Mavi, 2))
+        using (var kalem = new Pen(Tema.AnaRenk, 2))
             g.DrawEllipse(kalem, ox - yaricap, oy - yaricap, 2 * yaricap, 2 * yaricap);
         Cizim.Daire(g, new RectangleF(ox - 9, oy - 9, 18, 18), Color.White);
-        Cizim.Daire(g, new RectangleF(ox - 6, oy - 6, 12, 12), Tema.Mavi);
+        Cizim.Daire(g, new RectangleF(ox - 6, oy - 6, 12, 12), Tema.AnaRenk);
 
         const string kaynak = "© OpenStreetMap katkıda bulunanlar";
         var en = TextRenderer.MeasureText(kaynak, KaynakFontu).Width + 8;

@@ -42,8 +42,8 @@ public class QrModulu : ModulTabani
             dugmeler.Dock = DockStyle.Top;
             dugmeler.Height = 52;
             dugmeler.BackColor = Tema.Kart;
-            dugmeler.Controls.Add(Islem("Giriş Yap", IslemTuru.Giris, DugmeTuru.Mavi));
-            dugmeler.Controls.Add(Islem("Çıkış Yap", IslemTuru.Cikis, DugmeTuru.Tehlike));
+            dugmeler.Controls.Add(Islem("Giriş Yap", IslemTuru.Giris, DugmeTuru.Ana));
+            dugmeler.Controls.Add(Islem("Çıkış Yap", IslemTuru.Cikis, DugmeTuru.Normal));
             telefon.Controls.Add(dugmeler);
 
             Dugme Islem(string metin, IslemTuru tur, DugmeTuru gorunum)
@@ -144,9 +144,9 @@ public class QrModulu : ModulTabani
             var govde = new RectangleF(8, 8, Width - 17, Height - 17);
             g.Clear(Tema.Zemin);
             Cizim.Golge(g, govde, 38, 6, 2, 5);
-            Cizim.Doldur(g, govde, 38, Tema.Lacivert);
+            Cizim.Doldur(g, govde, 38, Tema.Yazi);
             Cizim.Doldur(g, RectangleF.Inflate(govde, -8, -8), 30, Tema.Kart);
-            Cizim.Doldur(g, new RectangleF(Width / 2F - 45, 22, 90, 18), 9, Tema.Lacivert);
+            Cizim.Doldur(g, new RectangleF(Width / 2F - 45, 22, 90, 18), 9, Tema.Yazi);
             Cizim.Yazi(g, DateTime.Now.ToString("HH:mm"), SaatYazisi, new Rectangle(36, 22, 60, 18), Tema.Yazi, Cizim.Sol);
             Cizim.Yazi(g, "Giriş Yap", BaslikYazisi, new Rectangle(0, 48, Width, 32), Tema.Yazi);
         }

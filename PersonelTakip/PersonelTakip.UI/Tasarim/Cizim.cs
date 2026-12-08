@@ -51,7 +51,7 @@ static class Cizim
         {
             var katman = RectangleF.Inflate(r, i, i);
             katman.Offset(0, asagi);
-            Doldur(g, katman, yaricap + i, Color.FromArgb(koyuluk, Tema.Lacivert));
+            Doldur(g, katman, yaricap + i, Color.FromArgb(koyuluk, Tema.Yazi));
         }
     }
 
@@ -59,7 +59,7 @@ static class Cizim
     public static Color Karistir(Color a, Color b, double oran) => Color.FromArgb(
         (int)(a.R + (b.R - a.R) * oran), (int)(a.G + (b.G - a.G) * oran), (int)(a.B + (b.B - a.B) * oran));
 
-    public static Color Pastel(Color renk) => Karistir(renk, Color.White, 0.87);
+    public static Color Pastel(Color renk) => Tema.ZeminRengi(renk);
 
     public static void Yazi(Graphics g, string metin, Font font, Rectangle r, Color renk, TextFormatFlags yer = Orta) =>
         TextRenderer.DrawText(g, metin, font, r, renk, yer);
@@ -70,11 +70,11 @@ static class Cizim
         TextRenderer.DrawText(g, simge, font, r, renk, Orta & ~TextFormatFlags.EndEllipsis);
     }
 
-    /// <summary>Fotoğraf olmadığı için adın baş harfleri. Renk ada bağlıdır, kişi her ekranda aynı renktedir.</summary>
+    /// <summary>Fotoğraf olmadığı için adın baş harfleri, vişne zemin üstünde.</summary>
     public static void Avatar(Graphics g, string ad, Rectangle r)
     {
-        var renk = Tema.Dizi[ad.Sum(c => c) % Tema.Dizi.Length];
-        Daire(g, r, Pastel(renk));
+        var renk = Tema.AnaRenk;
+        Daire(g, r, Tema.AnaRenkZemin);
         var parcalar = ad.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var harfler = parcalar.Length == 0 ? "?" : $"{parcalar[0][0]}{(parcalar.Length > 1 ? parcalar[^1][0] : "")}";
         Yazi(g, harfler.ToUpper(), RozetFontu, r, renk);
@@ -85,7 +85,7 @@ static class Cizim
         var en = Math.Min(hucre.Width - 8, TextRenderer.MeasureText(metin, RozetFontu).Width + 14);
         var r = new Rectangle(hucre.X + 4, hucre.Y + (hucre.Height - 24) / 2, en, 24);
         Doldur(g, r, 12, Pastel(renk));
-        Yazi(g, metin, RozetFontu, r, renk);
+        Yazi(g, metin, RozetFontu, r, Tema.RozetYazisi(renk));
     }
 
     /// <summary>Kontrolün arkasında görünen renk: kartın içindeyse beyaz, değilse zemin.</summary>
@@ -105,5 +105,5 @@ static class Simgeler
         Grafik = "", Rapor = "", Liste = "", Kronometre = "", Ucak = "", Bina = "",
         Kilit = "", Baglanti = "", Uyari = "", Duyuru = "", Asagi = "", Daha = "",
         Giris = "", Vardiya = "",
-        Bilgi = "", Tamam = "", Hata = "", Sil = "", Soru = "", Bayrak = "\uE7C1";
+        Bilgi = "", Tamam = "", Hata = "", Sil = "", Soru = "", Bayrak = "\uE7C1", Ara = "\uE721";
 }

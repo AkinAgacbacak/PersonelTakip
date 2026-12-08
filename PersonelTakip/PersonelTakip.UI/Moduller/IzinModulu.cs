@@ -40,7 +40,7 @@ public class IzinModulu : ListeModulu<Izin>
             SatirdaDugme("Reddet", DugmeTuru.Tehlike, Bekliyor, i => Calistir(() => _servis.Reddet(i)));
         }
         SatirIslemi("Kalan İzin", i => Mesaj.Goster(this, i.Personel.AdSoyad,
-            $"Bu izin yılında {_servis.KalanYillikIzin(i.Personel, DateTime.Today)} gün yıllık izni kaldı.", Simgeler.Ucak, Tema.Mor,
+            $"Bu izin yılında {_servis.KalanYillikIzin(i.Personel, DateTime.Today)} gün yıllık izni kaldı.", Simgeler.Ucak, Tema.AnaRenk,
             "Kalan yıllık izin"));
         SatirIslemi("Sil", i =>
         {

@@ -16,7 +16,7 @@ public class KullaniciForm : DuzenlemeFormu
 
     public KullaniciForm(KullaniciServisi servis, List<Personel> personeller) : base("Yeni Kullanıcı", 290)
     {
-        Gorunum(Simgeler.Kilit, Tema.Gri, "Uygulamaya girebilecek bir hesap oluşturun.");
+        Gorunum(Simgeler.Kilit, Tema.AnaRenk, "Uygulamaya girebilecek bir hesap oluşturun.");
         _servis = servis;
         _ad = Alan("Kullanıcı adı", new TextEdit());
         _ad.Properties.MaxLength = 50;

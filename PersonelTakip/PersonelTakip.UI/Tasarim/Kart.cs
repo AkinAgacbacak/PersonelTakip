@@ -2,27 +2,23 @@ using DevExpress.XtraEditors;
 
 namespace PersonelTakip.UI.Tasarim;
 
-/// <summary>Beyaz, yuvarlak köşeli, gölgeli kutu. Canlı kart, fare üstüne gelince yükselir ve gölgesi yayılır.</summary>
+/// <summary>Ayrık nesne kutusu: beyaz, 1px kenarlı, 8px köşe. Gölge ve yükselme yok.</summary>
 [System.ComponentModel.DesignerCategory("Code")]
 class Kart : XtraUserControl
 {
     private const int Bosluk = 8;
-    private const int Yaricap = 10;
+    private const int Yaricap = 8;
 
-    private static readonly Font BaslikFontu = Tema.Font(10.5F, FontStyle.Bold);
+    private static readonly Font BaslikFontu = Tema.BaslikFont(11F);
 
-    private readonly Canlandirma _ustunde;
-    private readonly bool _canli;
-
+    /// <summary>canli parametresi eski çağrılar için duruyor; kart artık fareyle değişmez.</summary>
     public Kart(string baslik = "", bool canli = false)
     {
-        _canli = canli;
-        _ustunde = new Canlandirma(_ => Invalidate());
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
             | ControlStyles.UserPaint, true);
         BackColor = Tema.Kart;
         Baslik = baslik;
-        Padding = new Padding(Bosluk + 12, Bosluk + (baslik == "" ? 10 : 42), Bosluk + 12, Bosluk + 12);
+        Padding = new Padding(Bosluk + 16, Bosluk + (baslik == "" ? 12 : 44), Bosluk + 16, Bosluk + 16);
     }
 
     protected string Baslik { get; }
@@ -34,89 +30,67 @@ class Kart : XtraUserControl
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        var v = _ustunde.Deger;
-        var govde = new RectangleF(Bosluk, Bosluk - (float)(2 * v), Width - 2 * Bosluk - 1, Height - 2 * Bosluk - 1);
+        var govde = new RectangleF(Bosluk, Bosluk, Width - 2 * Bosluk - 1, Height - 2 * Bosluk - 1);
         e.Graphics.Clear(Tema.Zemin);
-        Cizim.Golge(e.Graphics, govde, Yaricap, 4 + (int)(3 * v), 1 + (int)(2 * v), 3 + (int)(3 * v));
         Cizim.Doldur(e.Graphics, govde, Yaricap, Tema.Kart, Tema.Cizgi);
         if (Baslik != "")
-            Cizim.Yazi(e.Graphics, Baslik, BaslikFontu, new Rectangle(Bosluk + 14, Bosluk + 8, Width - 2 * Bosluk - 28, 28),
+            Cizim.Yazi(e.Graphics, Baslik, BaslikFontu, new Rectangle(Bosluk + 16, Bosluk + 8, Width - 2 * Bosluk - 32, 32),
                 Tema.Yazi, Cizim.Sol);
         Icerik(e.Graphics);
     }
-
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        if (_canli) _ustunde.Git(1);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        // Fare kartın içindeki bir düğmeye geçtiyse kart yüksek kalır.
-        if (_canli && !ClientRectangle.Contains(PointToClient(MousePosition))) _ustunde.Git(0);
-    }
-
-    protected override void OnControlAdded(ControlEventArgs e)
-    {
-        base.OnControlAdded(e);
-        if (_canli && e.Control is { } k) k.MouseLeave += (_, _) => OnMouseLeave(EventArgs.Empty);
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing) _ustunde.Dispose();
-        base.Dispose(disposing);
-    }
 }
 
-/// <summary>Özet ekranındaki sayı kutusu.</summary>
+/// <summary>
+/// Özet ekranının üstündeki sayı şeridi: kart yok, üstte ve altta 1px çizgi, hücreler arasında dikey ayraç.
+/// Etiket üstte soluk, sayı altta Bahnschrift. Renk yalnızca durum anlamı taşıyan sayıda.
+/// </summary>
 [System.ComponentModel.DesignerCategory("Code")]
-class SayiKarti : Kart
+class OzetSeridi : Control
 {
-    private static readonly Font SayiFontu = Tema.Font(20F, FontStyle.Bold);
-    private static readonly Font AdFontu = Tema.Font(9.75F, FontStyle.Bold);
-    private static readonly Font AltFont = Tema.Font(9F);
+    private static readonly Font EtiketFontu = Tema.Font(9F);
+    private static readonly Font AltFont = Tema.KucukYazi;
 
-    private readonly string _ad;
-    private readonly string _simge;
-    private readonly Color _renk;
-    private readonly Canlandirma _sayma;
-    private string _aciklama = "";
-    private int _sayi;
+    private readonly (string Ad, Color? Renk)[] _hucreler;
+    private readonly (int Sayi, string Aciklama)[] _degerler;
 
-    public SayiKarti(string ad, string simge, Color renk) : base(canli: true)
+    public OzetSeridi(params (string Ad, Color? Renk)[] hucreler)
     {
-        _ad = ad;
-        _simge = simge;
-        _renk = renk;
-        _sayma = new Canlandirma(_ => Invalidate(), 500);
+        _hucreler = hucreler;
+        _degerler = new (int, string)[hucreler.Length];
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
+            | ControlStyles.UserPaint, true);
+        BackColor = Tema.Zemin;
+        Height = 96;
+        Padding = new Padding(8, 8, 8, 16);
     }
 
-    /// <summary>Sayı sıfırdan hedefe doğru sayar.</summary>
-    public void Goster(int sayi, string aciklama)
+    public void Goster(int sira, int sayi, string aciklama)
     {
-        _sayi = sayi;
-        _aciklama = aciklama;
-        AccessibleName = $"{_ad}: {sayi}. {aciklama}";
-        _sayma.Bastan(0, 1);
+        _degerler[sira] = (sayi, aciklama);
+        AccessibleName = string.Join(". ", _hucreler.Select((h, i) => $"{h.Ad}: {_degerler[i].Sayi}, {_degerler[i].Aciklama}"));
+        Invalidate();
     }
 
-    protected override void Icerik(Graphics g)
+    protected override void OnPaint(PaintEventArgs e)
     {
-        var en = Width - 96;
-        Cizim.Yazi(g, _ad, AdFontu, new Rectangle(24, 18, en, 20), Tema.Yazi, Cizim.Sol);
-        Cizim.Yazi(g, ((int)Math.Round(_sayi * _sayma.Deger)).ToString(), SayiFontu, new Rectangle(22, 38, en, 38), _renk, Cizim.Sol);
-        Cizim.Yazi(g, _aciklama, AltFont, new Rectangle(24, 77, Width - 48, 18), Tema.SolukYazi, Cizim.Sol);
-        var kutu = new Rectangle(Width - 64, 24, 40, 40);
-        Cizim.Doldur(g, kutu, 8, Cizim.Pastel(_renk));
-        Cizim.Simge(g, _simge, 14F, kutu, _renk);
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing) _sayma.Dispose();
-        base.Dispose(disposing);
+        var g = e.Graphics;
+        g.Clear(Tema.Zemin);
+        var alan = new Rectangle(Padding.Left, Padding.Top, Width - Padding.Horizontal, Height - Padding.Vertical);
+        using var kalem = new Pen(Tema.Cizgi);
+        g.DrawLine(kalem, alan.Left, alan.Top, alan.Right, alan.Top);
+        g.DrawLine(kalem, alan.Left, alan.Bottom, alan.Right, alan.Bottom);
+        var en = alan.Width / (float)_hucreler.Length;
+        for (var i = 0; i < _hucreler.Length; i++)
+        {
+            var x = alan.Left + (int)(i * en);
+            if (i > 0) g.DrawLine(kalem, x, alan.Top + 12, x, alan.Bottom - 12);
+            var ic = x + (i == 0 ? 0 : 16);
+            var genislik = (int)en - 24;
+            var (ad, renk) = _hucreler[i];
+            var (sayi, aciklama) = _degerler[i];
+            Cizim.Yazi(g, ad, EtiketFontu, new Rectangle(ic, alan.Top + 8, genislik, 18), Tema.SolukYazi, Cizim.Sol);
+            Cizim.Yazi(g, sayi.ToString(), Tema.Sayi, new Rectangle(ic, alan.Top + 26, genislik, 30), renk ?? Tema.Yazi, Cizim.Sol);
+            Cizim.Yazi(g, aciklama, AltFont, new Rectangle(ic, alan.Top + 54, genislik, 16), Tema.SolukYazi, Cizim.Sol);
+        }
     }
 }

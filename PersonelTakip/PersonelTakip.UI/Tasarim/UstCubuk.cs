@@ -7,19 +7,21 @@ namespace PersonelTakip.UI.Tasarim;
 [System.ComponentModel.DesignerCategory("Code")]
 class UstCubuk : XtraUserControl
 {
-    private static readonly Font BaslikFontu = Tema.Font(14F, FontStyle.Bold);
+    private static readonly Font BaslikFontu = Tema.Baslik;
     private static readonly Font RozetFontu = Tema.Font(7.5F, FontStyle.Bold);
     private static readonly Font AdFontu = Tema.Font(9F, FontStyle.Bold);
     private static readonly Font RolFontu = Tema.Font(8.25F);
 
     private readonly CubukDugmesi _menu;
     private readonly CubukDugmesi _zil;
+    private readonly CubukDugmesi _ara;
     private readonly CubukDugmesi _kisi;
     private string _baslik = "";
     private int _okunmamis;
 
     public event Action? MenuTiklandi;
     public event Action? ZilTiklandi;
+    public event Action? AramaTiklandi;
 
     public UstCubuk(string ad, string rol, DXPopupMenu menu)
     {
@@ -37,6 +39,17 @@ class UstCubuk : XtraUserControl
         _zil = new CubukDugmesi("Bildirimler", ZilCiz) { Size = new Size(40, 40) };
         _zil.Click += (_, _) => ZilTiklandi?.Invoke();
 
+        _ara = new CubukDugmesi("Ekran veya personel ara (Ctrl+K)", (g, r) =>
+        {
+            var kutu = new RectangleF(r.X + 0.5F, r.Y + 2.5F, r.Width - 2, r.Height - 6);
+            Cizim.Doldur(g, kutu, 4, Tema.Zemin, Tema.Cizgi);
+            Cizim.Simge(g, Simgeler.Ara, 10F, new Rectangle(r.X + 6, r.Y, 28, r.Height - 2), Tema.SolukYazi);
+            Cizim.Yazi(g, "Ara", RolFontu, new Rectangle(r.X + 34, r.Y, r.Width - 100, r.Height - 2), Tema.SolukYazi, Cizim.Sol);
+            Cizim.Yazi(g, "Ctrl+K", RolFontu, new Rectangle(r.Right - 64, r.Y, 52, r.Height - 2), Tema.SolukYazi,
+                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }) { Size = new Size(220, 40) };
+        _ara.Click += (_, _) => AramaTiklandi?.Invoke();
+
         _kisi = new CubukDugmesi($"{ad}, {rol}", (g, r) =>
         {
             Cizim.Avatar(g, ad, new Rectangle(r.X + 6, r.Y + 5, 34, 34));
@@ -48,7 +61,7 @@ class UstCubuk : XtraUserControl
             Size = new Size(Math.Max(TextRenderer.MeasureText(ad, AdFontu).Width, TextRenderer.MeasureText(rol, RolFontu).Width) + 84, 44)
         };
         _kisi.Click += (_, _) => menu.ShowPopup(_kisi, new Point(0, _kisi.Height + 2));
-        Controls.AddRange([_menu, _zil, _kisi]);
+        Controls.AddRange([_menu, _ara, _zil, _kisi]);
     }
 
     public void Goster(string baslik)
@@ -71,6 +84,7 @@ class UstCubuk : XtraUserControl
         if (_kisi is null) return; // Üst sınıfın kurucusu da yerleşim ister.
         _kisi.Location = new Point(Width - _kisi.Width - 14, 8);
         _zil.Location = new Point(_kisi.Left - 50, 10);
+        _ara.Location = new Point(_zil.Left - _ara.Width - 12, 10);
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -78,7 +92,7 @@ class UstCubuk : XtraUserControl
         e.Graphics.Clear(Tema.Kart);
         using var kalem = new Pen(Tema.Cizgi);
         e.Graphics.DrawLine(kalem, 0, Height - 1, Width, Height - 1);
-        Cizim.Yazi(e.Graphics, _baslik, BaslikFontu, new Rectangle(66, 0, Math.Max(0, _zil.Left - 76), Height), Tema.Yazi, Cizim.Sol);
+        Cizim.Yazi(e.Graphics, _baslik, BaslikFontu, new Rectangle(66, 0, Math.Max(0, _ara.Left - 76), Height), Tema.Yazi, Cizim.Sol);
     }
 
     private void ZilCiz(Graphics g, Rectangle r)
@@ -86,7 +100,7 @@ class UstCubuk : XtraUserControl
         Cizim.Simge(g, Simgeler.Zil, 13F, r, Tema.Yazi);
         if (_okunmamis == 0) return;
         var rozet = new Rectangle(r.Right - 19, r.Y + 2, 18, 18);
-        Cizim.Daire(g, rozet, Tema.Kirmizi);
+        Cizim.Daire(g, rozet, Tema.AnaRenk);
         Cizim.Yazi(g, _okunmamis > 9 ? "9+" : _okunmamis.ToString(), RozetFontu, rozet, Color.White);
     }
 

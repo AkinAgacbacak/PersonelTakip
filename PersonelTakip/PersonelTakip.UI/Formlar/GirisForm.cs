@@ -21,7 +21,7 @@ public class GirisForm : DuzenlemeFormu
         : base(servis.IlkKurulumGerekli ? "Personel Takip - İlk Yöneticiyi Oluştur" : "Personel Takip - Giriş", 240,
             servis.IlkKurulumGerekli ? "Oluştur" : "Giriş Yap", "Kapat")
     {
-        BasligiGizle(); // Giriş ekranının kendi lacivert bandı var.
+        BasligiGizle(); // Giriş ekranının kendi başı var (GirisBandi).
         _servis = servis;
         StartPosition = FormStartPosition.CenterScreen;
 
@@ -82,33 +82,54 @@ public class GirisForm : DuzenlemeFormu
 #endif
 }
 
-/// <summary>Giriş penceresinin üstündeki lacivert bant.</summary>
+/// <summary>
+/// Giriş penceresinin başı: defter sayfası gibi beyaz. Solda vişne işaret ve ad, sağda bugünün tarihi ve saati.
+/// Renkli bant yok; vişne yalnızca işarette ve "Giriş Yap" düğmesinde.
+/// </summary>
 [System.ComponentModel.DesignerCategory("Code")]
 class GirisBandi : XtraUserControl
 {
-    public const int Yukseklik = 96;
+    public const int Yukseklik = 100;
 
-    private static readonly Font Buyuk = Tema.Font(16F, FontStyle.Bold);
-    private static readonly Font Kucuk = Tema.Font(9.75F);
+    private static readonly Font Ad = Tema.BaslikFont(15F);
+    private static readonly Font Saat = Tema.SayiFont(15F);
+    private static readonly Font Alt = Tema.Font(9.5F);
 
     private readonly string _altYazi;
+    private readonly System.Windows.Forms.Timer _saat = new() { Interval = 15_000 };
 
     public GirisBandi(string altYazi)
     {
         _altYazi = altYazi;
         Dock = DockStyle.Top;
         Height = Yukseklik;
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
+        _saat.Tick += (_, _) => Invalidate();
+        _saat.Start();
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Tema.Lacivert);
-        var kutu = new Rectangle(24, 24, 48, 48);
-        Cizim.Doldur(g, kutu, 12, Tema.Yesil);
-        Cizim.Simge(g, Simgeler.Kisiler, 18F, kutu, Color.White);
-        Cizim.Yazi(g, "Personel Takip", Buyuk, new Rectangle(88, 20, Width - 100, 32), Color.White, Cizim.Sol);
-        Cizim.Yazi(g, _altYazi, Kucuk, new Rectangle(88, 52, Width - 100, 22), Tema.MenuYazi, Cizim.Sol);
+        g.Clear(Tema.Kart);
+        var isaret = new Rectangle(24, 28, 44, 44);
+        Cizim.Doldur(g, isaret, 8, Tema.AnaRenkZemin);
+        Cizim.Simge(g, Simgeler.Kisiler, 15F, isaret, Tema.AnaRenk);
+        Cizim.Yazi(g, "Personel Takip", Ad, new Rectangle(80, 26, Width - 220, 28), Tema.Yazi, Cizim.Sol);
+        Cizim.Yazi(g, _altYazi, Alt, new Rectangle(80, 54, Width - 220, 20), Tema.SolukYazi, Cizim.Sol);
+
+        var simdi = DateTime.Now;
+        const TextFormatFlags sag = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+        Cizim.Yazi(g, simdi.ToString("HH:mm"), Saat, new Rectangle(Width - 160, 26, 136, 28), Tema.Yazi, sag);
+        Cizim.Yazi(g, simdi.ToString("d MMMM dddd"), Tema.KucukYazi, new Rectangle(Width - 200, 54, 176, 20), Tema.SolukYazi, sag);
+
+        using var cizgi = new Pen(Tema.Cizgi);
+        g.DrawLine(cizgi, 24, Height - 1, Width - 24, Height - 1);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _saat.Dispose();
+        base.Dispose(disposing);
     }
 }

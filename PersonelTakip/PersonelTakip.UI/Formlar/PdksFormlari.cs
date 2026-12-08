@@ -18,7 +18,7 @@ public class SubeForm : DuzenlemeFormu
 
     public SubeForm(Sube? sube) : base("Şube", 250)
     {
-        Gorunum(Simgeler.Konum, Tema.Yesil, "Giriş-çıkışın yapılacağı yer ve izinli uzaklık.", sube is null ? "Yeni Şube" : sube.Ad);
+        Gorunum(Simgeler.Konum, Tema.AnaRenk, "Giriş-çıkışın yapılacağı yer ve izinli uzaklık.", sube is null ? "Yeni Şube" : sube.Ad);
         _sube = sube ?? new Sube();
         _ad = Alan("Şube adı", new TextEdit { Text = _sube.Ad });
         _ad.Properties.MaxLength = 50;
@@ -84,7 +84,7 @@ public class VardiyaForm : DuzenlemeFormu
 
     public VardiyaForm(Vardiya? vardiya) : base("Vardiya", 310)
     {
-        Gorunum(Simgeler.Saat, Tema.Turuncu, "Çalışma saatleri, mola, tolerans ve günler.", vardiya is null ? "Yeni Vardiya" : vardiya.Ad);
+        Gorunum(Simgeler.Saat, Tema.AnaRenk, "Çalışma saatleri, mola, tolerans ve günler.", vardiya is null ? "Yeni Vardiya" : vardiya.Ad);
         var v = vardiya ?? new Vardiya();
         _id = v.Id;
         _ad = Alan("Vardiya adı", new TextEdit { Text = v.Ad });
@@ -126,7 +126,7 @@ public class AtamaForm : DuzenlemeFormu
     public AtamaForm(List<Personel> personeller, List<Vardiya> vardiyalar, Personel? personel = null, DateTime? baslangic = null)
         : base("Vardiya Atama", 240)
     {
-        Gorunum(Simgeler.Vardiya, Tema.Mor, personel is null
+        Gorunum(Simgeler.Vardiya, Tema.AnaRenk, personel is null
             ? "Personele belirli tarihler için vardiya verin."
             : "Süren ataması varsa yeni başlangıçtan bir gün önce biter.", personel?.AdSoyad);
         _personel = Alan("Personel", PersonelSecimi(personeller));
@@ -153,7 +153,7 @@ public class MesaiForm : DuzenlemeFormu
 
     public MesaiForm(List<Personel> personeller) : base("Fazla Mesai", 240)
     {
-        Gorunum(Simgeler.Kronometre, Tema.Turuncu, "Onaylanan mesai bordroya eklenir.");
+        Gorunum(Simgeler.Kronometre, Tema.AnaRenk, "Onaylanan mesai bordroya eklenir.");
         _personel = Alan("Personel", PersonelSecimi(personeller));
         _gun = Alan("Gün", new DateEdit { DateTime = DateTime.Today });
         _dakika = Alan("Süre (dakika)", SayiAlani(60, 1, 1440));

@@ -16,7 +16,7 @@ public class TatilForm : DuzenlemeFormu
 
     public TatilForm() : base("Yeni Tatil", 220)
     {
-        Gorunum(Simgeler.Bayrak, Tema.Kirmizi, "Bu günde çalışma beklenmez; çalışılırsa fazla mesai sayılır.");
+        Gorunum(Simgeler.Bayrak, Tema.AnaRenk, "Bu günde çalışma beklenmez; çalışılırsa fazla mesai sayılır.");
         _gun = Alan("Tarih", new DateEdit { DateTime = DateTime.Today.AddDays(1) });
         _ad = Alan("Tatil adı", new TextEdit { Text = "İdari izin" });
         _ad.Properties.MaxLength = 100;

@@ -14,9 +14,9 @@ public partial class AnaForm : XtraForm
 {
     private readonly List<ModulTabani> _moduller = [];
     private readonly System.Windows.Forms.Timer _bildirimZamani = new() { Interval = 20_000 };
-    private readonly TransitionManager _gecis = new();
     private readonly UstCubuk _ust = null!;
     private readonly Func<int> _okunmamisSay = () => 0;
+    private readonly Action _aramaAc = () => { };
 
     // Visual Studio tasarımcısı parametresiz kurucuya ihtiyaç duyar.
     public AnaForm()
@@ -98,6 +98,8 @@ public partial class AnaForm : XtraForm
 
         menu.ElementClick += (_, e) => { if (e.Element.Tag is ModulTabani modul) Ac(modul); };
         _ust.MenuTiklandi += yanMenu.Daralt;
+        _aramaAc = () => new KomutArama(AramaOgeleri(depolar, yanMenu)).Goster(this);
+        _ust.AramaTiklandi += _aramaAc;
         bildirimler.EkranBul = (b, detay) => detay.Kaynak switch
         {
             BildirimKaynagi.GirisCikis when b.Tur == BildirimTuru.Suphe => (ModulTabani?)Modul<SupheModulu>() ?? Modul<PuantajModulu>(),
@@ -117,11 +119,6 @@ public partial class AnaForm : XtraForm
             yanMenu.Sec(bildirimler);
             Ac(bildirimler);
         };
-        _gecis.ShowWaitingIndicator = false;
-        var solma = new FadeTransition();
-        solma.Parameters.FrameInterval = 10_000; // 1 ms
-        solma.Parameters.FrameCount = Tema.EkranSuresi; // Uzun geçiş sırasında tıklamalar kaybolur.
-        _gecis.Transitions.Add(new Transition { Control = pnlIcerik, TransitionType = solma });
         yanMenu.Sec(_moduller[0]);
         Ac(_moduller[0]);
 
@@ -129,7 +126,6 @@ public partial class AnaForm : XtraForm
         FormClosed += (_, _) =>
         {
             _bildirimZamani.Dispose();
-            _gecis.Dispose();
             yanMenu.Dispose();
             _moduller.ForEach(m => m.Dispose());
         };
@@ -144,7 +140,10 @@ public partial class AnaForm : XtraForm
                 using var form = new SifreForm(new KullaniciServisi(depolar.Kullanicilar), kullanici, eskiSor: true);
                 form.ShowDialog(this);
             }));
-        secenekler.Items.Add(new DXMenuItem("Oturumu Kapat", (_, _) => OturumuKapat()));
+        var siki = new DXMenuCheckItem("Sıkı Tablo", Tema.SikiTablo);
+        siki.CheckedChanged += (_, _) => Tema.SikiTabloYap(siki.Checked);
+        secenekler.Items.Add(siki);
+        secenekler.Items.Add(new DXMenuItem("Oturumu Kapat", (_, _) => OturumuKapat()) { BeginGroup = true });
         return secenekler;
     }
 
@@ -191,21 +190,40 @@ public partial class AnaForm : XtraForm
 
     private T? Modul<T>() where T : ModulTabani => _moduller.OfType<T>().FirstOrDefault();
 
-    /// <summary>Hangi ekran olduğu önemli değil: hepsi ModulTabani olduğu için aynı şekilde, yumuşak geçişle açılır.</summary>
+    /// <summary>Ctrl+K listesi: kullanıcının menüsündeki ekranlar ve Personel ekranı varsa personeller.</summary>
+    private List<KomutArama.Oge> AramaOgeleri(Depolar depolar, YanMenu yanMenu)
+    {
+        var ogeler = _moduller.Distinct()
+            .Select(m => new KomutArama.Oge(m.Baslik, "Ekran", m.Simge, () => { yanMenu.Sec(m); Ac(m); }))
+            .ToList();
+        if (Modul<PersonelModulu>() is { } personelEkrani)
+            ogeler.AddRange(depolar.Personeller.HepsiniGetir().Select(p => new KomutArama.Oge(p.AdSoyad, "Personel", Simgeler.Kisiler, () =>
+            {
+                yanMenu.Sec(personelEkrani);
+                Ac(personelEkrani);
+                personelEkrani.Odakla(p.Id);
+            })));
+        return ogeler;
+    }
+
+    /// <summary>Ctrl+K her ekranda arama açar; diğer kısayollar açık ekrana gider (Ctrl+N, Ctrl+F, F2, Del).</summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.K))
+        {
+            _aramaAc();
+            return true;
+        }
+        if (pnlIcerik.Controls.Count > 0 && pnlIcerik.Controls[0] is ModulTabani modul && modul.Kisayol(keyData)) return true;
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    /// <summary>Hangi ekran olduğu önemli değil: hepsi ModulTabani olduğu için aynı şekilde açılır. Geçiş anındadır.</summary>
     private void Ac(ModulTabani modul)
     {
-        var gecisli = Visible && Tema.Hareketli && !_gecis.IsTransition;
-        if (gecisli) _gecis.StartTransition(pnlIcerik);
-        try
-        {
-            pnlIcerik.Controls.Clear();
-            pnlIcerik.Controls.Add(modul);
-            modul.Yenile();
-        }
-        finally
-        {
-            if (gecisli) _gecis.EndTransition();
-        }
+        pnlIcerik.Controls.Clear();
+        pnlIcerik.Controls.Add(modul);
+        modul.Yenile();
         _ust.Goster(modul.Baslik);
         _ust.Okunmamis(_okunmamisSay());
     }

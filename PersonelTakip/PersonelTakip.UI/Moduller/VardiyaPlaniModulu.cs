@@ -46,8 +46,8 @@ public class VardiyaPlaniModulu : ModulTabani
         _plan.AppointmentViewInfoCustomizing += (_, e) =>
         {
             var tatil = (int)e.ViewInfo.Appointment.LabelKey == TatilEtiketi;
-            e.ViewInfo.Appearance.BackColor = tatil ? Cizim.Pastel(Tema.Kirmizi) : VardiyaRengi((int)e.ViewInfo.Appointment.LabelKey);
-            e.ViewInfo.Appearance.ForeColor = tatil ? Tema.Kirmizi : Color.White;
+            e.ViewInfo.Appearance.BackColor = tatil ? Cizim.Pastel(Tema.Notr) : VardiyaRengi((int)e.ViewInfo.Appointment.LabelKey);
+            e.ViewInfo.Appearance.ForeColor = tatil ? Tema.Notr : Color.White;
             e.ViewInfo.Appearance.Font = KutuFontu;
         };
 

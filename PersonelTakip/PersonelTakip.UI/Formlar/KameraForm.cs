@@ -29,7 +29,7 @@ public class KameraForm : XtraForm
         Controls.Add(new Tasarim.DiyalogBasligi
         {
             Baslik = "QR Kod Okut", Aciklama = "Kodu kameraya gösterin; okununca pencere kendiliğinden kapanır.",
-            Simge = Tasarim.Simgeler.Qr, Renk = Tema.Yesil
+            Simge = Tasarim.Simgeler.Qr, Renk = Tema.AnaRenk
         });
         CancelButton = iptal;
         BackColor = Tema.Kart;

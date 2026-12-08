@@ -37,6 +37,26 @@ public abstract class ModulTabani : XtraUserControl
     /// <summary>Bildirimden gelinince ilgili kaydı seçer. Listesi olmayan ekranda bir şey yapmaz.</summary>
     public virtual void Odakla(int kayitId) { }
 
+    /// <summary>
+    /// Ana pencereden gelen klavye kısayolu. İşlendiyse true.
+    /// Ctrl+N: sonu "Ekle" ile biten ilk üst düğme. Ctrl+F: arama kutusu.
+    /// </summary>
+    public virtual bool Kisayol(Keys tus)
+    {
+        switch (tus)
+        {
+            case Keys.Control | Keys.N when _ust.Controls.OfType<Dugme>().FirstOrDefault(d => d.Visible && d.Enabled && d.Text.EndsWith("Ekle")) is { } ekle:
+                ekle.PerformClick();
+                return true;
+            case Keys.Control | Keys.F when _ust.Controls.OfType<SearchControl>().FirstOrDefault(a => a.Visible) is { } ara:
+                ara.Focus();
+                ara.SelectAll();
+                return true;
+            default:
+                return false;
+        }
+    }
+
     protected void Kontrol(Control kontrol)
     {
         if (kontrol is BaseEdit alan)

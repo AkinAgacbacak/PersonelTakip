@@ -3,17 +3,17 @@ using DevExpress.XtraEditors;
 
 namespace PersonelTakip.UI.Tasarim;
 
-/// <summary>Düğmenin anlamı. Ana: ekranın asıl işi, Mavi: giriş, Tehlike: çıkış ve reddetme.</summary>
-public enum DugmeTuru { Normal, Ana, Mavi, Tehlike }
+/// <summary>Düğmenin anlamı. Ana: ekranın asıl işi (dolu vişne), Tehlike: silme ve reddetme (çerçeveli, kırmızı yazı).</summary>
+public enum DugmeTuru { Normal, Ana, Tehlike }
 
-/// <summary>Basılınca küçülen, bırakılınca yumuşakça eski boyuna dönen düğme.</summary>
+/// <summary>Düz düğme: üzerine gelince rengi yumuşakça koyulaşır. Basınca küçülme yok.</summary>
 [System.ComponentModel.DesignerCategory("Code")]
 public class Dugme : SimpleButton
 {
+    private const int Yaricap = 4;
     private static readonly Font YaziFontu = Tema.Font(9.75F, FontStyle.Bold);
 
     private readonly Canlandirma _ustunde;
-    private readonly Canlandirma _basili;
     private readonly string _simge;
     private DugmeTuru _tur;
 
@@ -25,9 +25,8 @@ public class Dugme : SimpleButton
         _tur = tur;
         _simge = simge;
         _ustunde = new Canlandirma(_ => Invalidate());
-        _basili = new Canlandirma(_ => Invalidate(), 220);
         Text = Name = metin;
-        Size = new Size(Math.Max(84, TextRenderer.MeasureText(metin, YaziFontu).Width + (simge == "" ? 28 : 52)), 36);
+        Size = new Size(Math.Max(84, TextRenderer.MeasureText(metin, YaziFontu).Width + (simge == "" ? 32 : 56)), 36);
         MinimumSize = new Size(0, 36);
         Margin = new Padding(4);
         Cursor = Cursors.Hand;
@@ -48,31 +47,33 @@ public class Dugme : SimpleButton
         return dugme;
     }
 
+    /// <summary>Düğmenin vurgu rengi: Ana'da zemin, Tehlike'de yazı.</summary>
     public static Color Renk(DugmeTuru tur) => tur switch
     {
-        DugmeTuru.Ana => Tema.Yesil,
-        DugmeTuru.Mavi => Tema.Mavi,
-        DugmeTuru.Tehlike => Tema.Kirmizi,
-        _ => Tema.Kart
+        DugmeTuru.Ana => Tema.AnaRenk,
+        DugmeTuru.Tehlike => Tema.Tehlike,
+        _ => Tema.Yazi
     };
 
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
         g.Clear(Cizim.ArkaRenk(this));
-        var bas = (float)(2.5 * _basili.Deger);
-        var r = new RectangleF(1 + bas, 1 + bas, Width - 3 - 2 * bas, Height - 3 - 2 * bas);
-        var dolu = _tur != DugmeTuru.Normal;
-        var renk = Cizim.Karistir(Renk(_tur), Tema.Lacivert, (dolu ? 0.18 : 0.05) * _ustunde.Deger + 0.08 * _basili.Deger);
-        var yazi = dolu ? Color.White : Tema.Yazi;
-        if (!Enabled) (renk, yazi) = (Tema.Cizgi, Tema.SolukYazi);
+        var r = new RectangleF(0.5F, 0.5F, Width - 2, Height - 2);
+        var u = _ustunde.Deger;
+        var dolu = _tur == DugmeTuru.Ana;
+        var (zemin, kenar, yazi) = dolu
+            ? (Cizim.Karistir(Tema.AnaRenk, Tema.AnaRenkKoyu, u), (Color?)null, Color.White)
+            : (Cizim.Karistir(Tema.Kart, _tur == DugmeTuru.Tehlike ? Tema.TehlikeZemin : Tema.Zemin, u),
+                (Color?)Cizim.Karistir(Tema.Kenar, _tur == DugmeTuru.Tehlike ? Tema.Tehlike : Tema.SolukYazi, 0.4 * u), Renk(_tur));
+        if (!Enabled) (zemin, kenar, yazi) = (Tema.Zemin, Tema.Cizgi, Tema.SolukYazi);
 
-        Cizim.Doldur(g, r, 7, renk, dolu ? null : Color.FromArgb(205, 212, 222));
+        Cizim.Doldur(g, r, Yaricap, zemin, kenar);
         if (Focused && ShowFocusCues)
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var yol = Cizim.Yuvarlak(RectangleF.Inflate(r, -3, -3), 5);
-            using var kalem = new Pen(dolu ? Color.White : Tema.Yesil, 1.5F);
+            using var yol = Cizim.Yuvarlak(RectangleF.Inflate(r, -2.5F, -2.5F), Yaricap - 1);
+            using var kalem = new Pen(dolu ? Color.White : Tema.AnaRenk, 1.5F);
             g.DrawPath(kalem, yol);
         }
         var alan = Rectangle.Round(r);
@@ -96,25 +97,9 @@ public class Dugme : SimpleButton
         _ustunde.Git(0);
     }
 
-    protected override void OnMouseDown(MouseEventArgs e)
-    {
-        _basili.Git(1);
-        base.OnMouseDown(e);
-    }
-
-    protected override void OnMouseUp(MouseEventArgs e)
-    {
-        _basili.Bastan(1, 0); // Çok kısa tıklamada da zıplama görünür.
-        base.OnMouseUp(e);
-    }
-
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
-        {
-            _ustunde.Dispose();
-            _basili.Dispose();
-        }
+        if (disposing) _ustunde.Dispose();
         base.Dispose(disposing);
     }
 }

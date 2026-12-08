@@ -17,7 +17,7 @@ public class SifreForm : DuzenlemeFormu
     public SifreForm(KullaniciServisi servis, Kullanici kullanici, bool eskiSor)
         : base($"Şifre - {kullanici.KullaniciAdi}", 220)
     {
-        Gorunum(Simgeler.Kilit, Tema.Mavi, $"En az {Kullanici.EnAzSifreUzunlugu} karakter.", $"Şifre: {kullanici.KullaniciAdi}");
+        Gorunum(Simgeler.Kilit, Tema.AnaRenk, $"En az {Kullanici.EnAzSifreUzunlugu} karakter.", $"Şifre: {kullanici.KullaniciAdi}");
         _servis = servis;
         _kullanici = kullanici;
         if (eskiSor) _eski = Alan("Eski şifre", SifreAlani());
