@@ -178,8 +178,7 @@ public partial class AnaForm : XtraForm
             (true, () => new MesaiModulu(depolar, Var(Yetki.MesaiOnay))),
             (true, () => new PuantajDetayModulu(depolar)),
             (Var(Yetki.PuantajGor), () => new PuantajOzetModulu(depolar)),
-            // Ücret yetkisi olmayan yönetici rolü bordroda yalnızca kendini görür.
-            (true, () => new BordroModulu(depolar, ucret ? null : k.Personel)));
+            (ucret, () => new BordroModulu(depolar)));
         Grup("Tanımlar",
             (Var(Yetki.PersonelGor), () => new PersonelModulu(depolar, k)),
             (Var(Yetki.PersonelGor) && ekip, () => new DepartmanModulu(depolar, ucret)),
@@ -201,6 +200,8 @@ public partial class AnaForm : XtraForm
         Grup("Benim",
             (!Var(Yetki.RaporGor), () => bildirimler),
             (!Var(Yetki.SistemYonet), () => new QrModulu(depolar, pdks, k)),
+            // Ücret yetkisi olmayan herkes (vardiya amiri, departman müdürü dahil) yalnızca kendi bordrosunu görür.
+            (!ucret, () => new BordroModulu(depolar, k.Personel)),
             (!Var(Yetki.ZimmetYaz), () => new ZimmetModulu(depolar, false, k.Personel)));
         return gruplar.Where(g => g.Item2.Count > 0).Select(g => (g.Item1, g.Item2.ToArray())).ToArray();
     }

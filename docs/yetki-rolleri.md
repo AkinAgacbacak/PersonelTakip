@@ -50,6 +50,7 @@ Personel rolü tabloda boş görünür çünkü yalnızca **kendi** kayıtların
    - İK: personel, vardiya amiri, departman müdürü, şube müdürü, muhasebe.
    - Şube müdürü: personel, vardiya amiri.
 3. **Ücret yalnızca bordro yetkisiyle görünür.** Departman müdürü ve vardiya amiri Personel listesinde ücret sütunlarını, Raporlar'da maaş grafiğini görmez.
+   Bordro yetkisi olmayan herkes menüde yalnızca "Benim → Bordrom" ekranını görür; orada sadece kendi bordrosu vardır.
 4. **Kapsam kişide tanımlı olmalı.** Şube müdürü ve vardiya amirinin şubesi, departman müdürünün departmanı yoksa hesap açılmaz.
 5. **Benzersizlik kapsam dışına da bakar.** Şube müdürü Ankara'daki hesabı görmez ama aynı kullanıcı adı ya da TC ile kayıt da açamaz.
 6. **Genel bildirimler** (SGK hatırlatması gibi alıcısız olanlar) yalnızca bütün personelden sorumlu olanlara (yönetici, İK) gider.
