@@ -18,7 +18,7 @@ public abstract class TamEkranForm : XtraForm
     {
         Text = Baslik.Text = baslik;
         BackColor = Tema.Zemin;
-        Baslik.BackColor = Tema.Lacivert;
+        Baslik.BackColor = Tema.AnaRenk;
         Baslik.ForeColor = Color.White;
         Durum.BackColor = Tema.Kart;
         FormBorderStyle = FormBorderStyle.None;
@@ -99,12 +99,12 @@ public class OkuyucuForm : TamEkranForm
         {
             var (kayit, tur) = _pdks.KisiselQrIsle(qrMetni, _sube, Environment.MachineName);
             Durum.Text = $"{kayit.Personel.AdSoyad}: {tur.Metin()} {(kayit.Cikis ?? kayit.Giris):HH:mm}";
-            Durum.Appearance.ForeColor = Tema.Yesil;
+            Durum.Appearance.ForeColor = Tema.Basari;
         }
         catch (Exception hata) when (hata is IsKuraliException or Microsoft.Data.SqlClient.SqlException)
         {
             Durum.Text = hata is IsKuraliException ? hata.Message : "Veritabanına ulaşılamadı. Tekrar deneyin.";
-            Durum.Appearance.ForeColor = Tema.Kirmizi;
+            Durum.Appearance.ForeColor = Tema.Tehlike;
         }
     }
 }

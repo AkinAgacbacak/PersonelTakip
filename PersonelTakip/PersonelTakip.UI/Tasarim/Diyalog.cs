@@ -11,11 +11,11 @@ class DiyalogBasligi : XtraUserControl
 {
     public const int Yukseklik = 84;
 
-    private static readonly Font BaslikFontu = Tema.Font(12F, FontStyle.Bold);
+    private static readonly Font BaslikFontu = Tema.AltBaslik;
     private static readonly Font AciklamaFontu = Tema.Font(9F);
 
     private string _baslik = "", _aciklama = "", _simge = Simgeler.Kisiler, _avatar = "";
-    private Color _renk = Tema.Yesil;
+    private Color _renk = Tema.AnaRenk;
 
     public DiyalogBasligi()
     {

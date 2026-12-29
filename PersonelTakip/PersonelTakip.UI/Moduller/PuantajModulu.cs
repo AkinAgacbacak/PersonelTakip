@@ -28,7 +28,7 @@ public class PuantajModulu : ListeModulu<GirisCikis>
         _kendim = new KendiIslemi(depolar, pdks, kullanici);
         _yonetebilir = kullanici.Var(Yetki.PuantajYaz);
 
-        ZamanCizgisi("Giris", "Giriş", k => k.Suphe != "" ? Tema.Kirmizi : k.Cikis is null ? Tema.Mavi : Tema.Yesil);
+        ZamanCizgisi("Giris", "Giriş", k => k.Suphe != "" ? Tema.Tehlike : k.Cikis is null ? Tema.Basari : Tema.Notr);
         Kolon("Personel.AdSoyad", "Personel");
         Kolon("Durum", "Durum");
         Kolon("Cikis", "Çıkış", "dd.MM HH:mm");
@@ -41,8 +41,8 @@ public class PuantajModulu : ListeModulu<GirisCikis>
 
         if (_yonetebilir) Kontrol(_personel);
         Kontrol(_sube);
-        IslemDugmesi("Giriş Yap", IslemTuru.Giris, DugmeTuru.Mavi);
-        IslemDugmesi("Çıkış Yap", IslemTuru.Cikis, DugmeTuru.Tehlike);
+        IslemDugmesi("Giriş Yap", IslemTuru.Giris, DugmeTuru.Ana);
+        IslemDugmesi("Çıkış Yap", IslemTuru.Cikis, DugmeTuru.Normal);
         IslemDugmesi("Mola Başla", IslemTuru.MolaBasla);
         IslemDugmesi("Mola Bitir", IslemTuru.MolaBitir);
 

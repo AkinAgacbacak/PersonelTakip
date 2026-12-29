@@ -8,30 +8,30 @@ namespace PersonelTakip.UI;
 static class Mesaj
 {
     public static void Bilgi(IWin32Window? sahip, string baslik, string metin) =>
-        Goster(sahip, baslik, metin, Simgeler.Bilgi, Tema.Mavi);
+        Goster(sahip, baslik, metin, Simgeler.Bilgi, Tema.AnaRenk);
 
     public static void Basari(IWin32Window? sahip, string baslik, string metin) =>
-        Goster(sahip, baslik, metin, Simgeler.Tamam, Tema.Yesil);
+        Goster(sahip, baslik, metin, Simgeler.Tamam, Tema.Basari);
 
     public static void Uyar(IWin32Window? sahip, string metin, string baslik = "Dikkat")
     {
         SystemSounds.Exclamation.Play();
-        Goster(sahip, baslik, metin, Simgeler.Uyari, Tema.Turuncu);
+        Goster(sahip, baslik, metin, Simgeler.Uyari, Tema.Uyari);
     }
 
     public static void Hata(IWin32Window? sahip, string baslik, string metin)
     {
         SystemSounds.Hand.Play();
-        Goster(sahip, baslik, metin, Simgeler.Hata, Tema.Kirmizi);
+        Goster(sahip, baslik, metin, Simgeler.Hata, Tema.Tehlike);
     }
 
     /// <summary>Geri alınabilir ya da etkisi açıklanmış bir işlem için evet/hayır sorusu.</summary>
     public static bool Onay(IWin32Window? sahip, string metin, string evet = "Devam Et") =>
-        Sor(sahip, "Emin misiniz?", metin, Simgeler.Soru, Tema.Mavi, evet, DugmeTuru.Ana);
+        Sor(sahip, "Emin misiniz?", metin, Simgeler.Soru, Tema.AnaRenk, evet, DugmeTuru.Ana);
 
     /// <summary>Silme sorusu. Asıl düğme kırmızıdır, Enter tuşu vazgeçer.</summary>
     public static bool Sil(IWin32Window? sahip, string metin) =>
-        Sor(sahip, "Silme onayı", metin, Simgeler.Sil, Tema.Kirmizi, "Sil", DugmeTuru.Tehlike);
+        Sor(sahip, "Silme onayı", metin, Simgeler.Sil, Tema.Tehlike, "Sil", DugmeTuru.Tehlike);
 
     /// <summary>İstenen simge ve renkle tek düğmeli kutu. Alt yazı başlığın altında soluk görünür (ör. tarih).</summary>
     public static void Goster(IWin32Window? sahip, string baslik, string metin, string simge, Color renk, string altYazi = "")
@@ -44,7 +44,7 @@ static class Mesaj
     /// <summary>Başarı kutusu ve isteğe bağlı ikinci iş (ör. "Kartı Yazdır"). İkinci düğmeye basılırsa true döner.</summary>
     public static bool BasariVeIs(IWin32Window? sahip, string baslik, string metin, string is_)
     {
-        using var kutu = new MesajKutusu(baslik, metin, Simgeler.Tamam, Tema.Yesil);
+        using var kutu = new MesajKutusu(baslik, metin, Simgeler.Tamam, Tema.Basari);
         kutu.Dugme(is_, DugmeTuru.Ana, DialogResult.Yes, varsayilan: true);
         kutu.Dugme("Kapat", DugmeTuru.Normal, DialogResult.No, vazgec: true);
         return kutu.ShowDialog(sahip) == DialogResult.Yes;

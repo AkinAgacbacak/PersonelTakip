@@ -27,7 +27,7 @@ public class Veritabani
         new SqlSubeDeposu(this), new SqlVardiyaDeposu(this), new SqlAtamaDeposu(this), new SqlMesaiDeposu(this),
         new SqlBildirimDeposu(this), new SqlCihazDeposu(this), new SqlAyarDeposu(this), new SqlTatilDeposu(this),
         new SqlDemirbasDeposu(this), new SqlZimmetDeposu(this),
-        new SqlOzlukDeposu(this), new SqlBelgeDeposu(this));
+        new SqlOzlukDeposu(this), new SqlBelgeDeposu(this), new SqlSohbetDeposu(this));
 
     private static SqlConnection Ac(string ad)
     {
@@ -260,6 +260,16 @@ public class Veritabani
             Iban NVARCHAR(26) NOT NULL CONSTRAINT DF_Ozluk_Iban DEFAULT N'',
             Evraklar INT NOT NULL CONSTRAINT DF_Ozluk_Evraklar DEFAULT 0
         """,
-        "IF COL_LENGTH(N'Kullanici', N'SifreDegistirmeli') IS NULL ALTER TABLE Kullanici ADD SifreDegistirmeli BIT NOT NULL CONSTRAINT DF_Kullanici_SifreDegistirmeli DEFAULT 0"
+        "IF COL_LENGTH(N'Kullanici', N'SifreDegistirmeli') IS NULL ALTER TABLE Kullanici ADD SifreDegistirmeli BIT NOT NULL CONSTRAINT DF_Kullanici_SifreDegistirmeli DEFAULT 0",
+        // Yöneticinin asistan sohbetleri. Mesajlar JSON; hesap silinince sohbetleri de gider.
+        """
+        IF OBJECT_ID(N'Sohbet') IS NULL
+        CREATE TABLE Sohbet (
+            Id INT IDENTITY PRIMARY KEY,
+            KullaniciId INT NOT NULL REFERENCES Kullanici(Id) ON DELETE CASCADE,
+            Baslik NVARCHAR(100) NOT NULL,
+            Guncelleme DATETIME2 NOT NULL,
+            Mesajlar NVARCHAR(MAX) NOT NULL)
+        """
     ];
 }

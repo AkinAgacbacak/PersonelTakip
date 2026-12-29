@@ -27,8 +27,8 @@ public class TakvimModulu : ModulTabani
         _takvim.AppointmentViewInfoCustomizing += (_, e) =>
         {
             if (!_tatiller.Contains(e.ViewInfo.Appointment)) return;
-            e.ViewInfo.Appearance.BackColor = Cizim.Pastel(Tema.Kirmizi);
-            e.ViewInfo.Appearance.ForeColor = Tema.Kirmizi;
+            e.ViewInfo.Appearance.BackColor = Cizim.Pastel(Tema.Notr);
+            e.ViewInfo.Appearance.ForeColor = Tema.Notr;
         };
         Govde.Controls.Add(Grafik.Kartta("", _takvim));
     }

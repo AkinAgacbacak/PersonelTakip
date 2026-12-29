@@ -4,6 +4,7 @@ using DevExpress.XtraBars.Alerter;
 using DevExpress.XtraEditors;
 using PersonelTakip.Core;
 using PersonelTakip.Core.Entegrasyon;
+using PersonelTakip.Core.YapayZeka;
 using PersonelTakip.UI.Formlar;
 using PersonelTakip.UI.Moduller;
 using PersonelTakip.UI.Tasarim;
@@ -14,9 +15,10 @@ public partial class AnaForm : XtraForm
 {
     private readonly List<ModulTabani> _moduller = [];
     private readonly System.Windows.Forms.Timer _bildirimZamani = new() { Interval = 20_000 };
-    private readonly TransitionManager _gecis = new();
     private readonly UstCubuk _ust = null!;
     private readonly Func<int> _okunmamisSay = () => 0;
+    private readonly Action _aramaAc = () => { };
+    private readonly SohbetPenceresi? _sohbet;
 
     // Visual Studio tasarımcısı parametresiz kurucuya ihtiyaç duyar.
     public AnaForm()
@@ -62,6 +64,8 @@ public partial class AnaForm : XtraForm
             };
         }
         _ust.MenuTiklandi += yanMenu.Daralt;
+        _aramaAc = () => new KomutArama(AramaOgeleri(depolar, yanMenu)).Goster(this);
+        _ust.AramaTiklandi += _aramaAc;
         bildirimler.EkranBul = (b, detay) => detay.Kaynak switch
         {
             BildirimKaynagi.GirisCikis when b.Tur == BildirimTuru.Suphe => (ModulTabani?)Modul<SupheModulu>() ?? Modul<PuantajModulu>(),
@@ -81,11 +85,9 @@ public partial class AnaForm : XtraForm
             yanMenu.Sec(bildirimler);
             Ac(bildirimler);
         };
-        _gecis.ShowWaitingIndicator = false;
-        var solma = new FadeTransition();
-        solma.Parameters.FrameInterval = 10_000; // 1 ms
-        solma.Parameters.FrameCount = Tema.EkranSuresi; // Uzun geçiş sırasında tıklamalar kaybolur.
-        _gecis.Transitions.Add(new Transition { Control = pnlIcerik, TransitionType = solma });
+        SohbetGecmisi.EskileriSil(tumDepolar.Sohbetler, DateTime.Now);
+        _sohbet = new SohbetPenceresi(depolar, kullanici, entegrasyon.Ayarlar, () => _aramaAc());
+        _sohbet.Bagla(this);
         yanMenu.Sec(_moduller[0]);
         Ac(_moduller[0]);
 
@@ -93,7 +95,7 @@ public partial class AnaForm : XtraForm
         FormClosed += (_, _) =>
         {
             _bildirimZamani.Dispose();
-            _gecis.Dispose();
+            _sohbet.Dispose();
             yanMenu.Dispose();
             _moduller.ForEach(m => m.Dispose());
         };
@@ -108,7 +110,10 @@ public partial class AnaForm : XtraForm
                 using var form = new SifreForm(new KullaniciServisi(depolar.Kullanicilar), kullanici, eskiSor: true);
                 form.ShowDialog(this);
             }));
-        secenekler.Items.Add(new DXMenuItem("Oturumu Kapat", (_, _) => OturumuKapat()));
+        var siki = new DXMenuCheckItem("Sıkı Tablo", Tema.SikiTablo);
+        siki.CheckedChanged += (_, _) => Tema.SikiTabloYap(siki.Checked);
+        secenekler.Items.Add(siki);
+        secenekler.Items.Add(new DXMenuItem("Oturumu Kapat", (_, _) => OturumuKapat()) { BeginGroup = true });
         return secenekler;
     }
 
@@ -170,7 +175,8 @@ public partial class AnaForm : XtraForm
         Grup("Genel",
             (Var(Yetki.RaporGor), () => new OzetModulu(depolar, k.Rol == Rol.Yonetici)),
             (Var(Yetki.RaporGor), () => new GrafikModulu(depolar, ucret)),
-            (Var(Yetki.RaporGor), () => bildirimler));
+            (Var(Yetki.RaporGor), () => bildirimler),
+            (Var(Yetki.PuantajGor), () => new YzRaporModulu(depolar, k, entegrasyon.Ayarlar)));
         Grup("Çalışma Takibi",
             (true, () => new PuantajModulu(depolar, pdks, k)),
             (Var(Yetki.PuantajGor) || Var(Yetki.VardiyaAta), () => new VardiyaPlaniModulu(depolar)),
@@ -179,8 +185,7 @@ public partial class AnaForm : XtraForm
             (true, () => new MesaiModulu(depolar, Var(Yetki.MesaiOnay))),
             (true, () => new PuantajDetayModulu(depolar)),
             (Var(Yetki.PuantajGor), () => new PuantajOzetModulu(depolar)),
-            // Ücret yetkisi olmayan yönetici rolü bordroda yalnızca kendini görür.
-            (true, () => new BordroModulu(depolar, ucret ? null : k.Personel)));
+            (ucret, () => new BordroModulu(depolar)));
         Grup("Tanımlar",
             (Var(Yetki.PersonelGor), () => new PersonelModulu(depolar, k)),
             (Var(Yetki.PersonelGor) && ekip, () => new DepartmanModulu(depolar, ucret)),
@@ -198,37 +203,60 @@ public partial class AnaForm : XtraForm
             (Var(Yetki.PuantajYaz), () => new SupheModulu(depolar)),
             (Var(Yetki.SistemYonet), () => new CihazModulu(depolar)),
             (Var(Yetki.HesapYonet), () => new KullaniciModulu(depolar, k)),
-            (Var(Yetki.SistemYonet), () => new AyarModulu(depolar, entegrasyon)));
+            (Var(Yetki.SistemYonet), () => new AyarModulu(depolar, entegrasyon)),
+            (Var(Yetki.SistemYonet), () => new YzAyarModulu(depolar, entegrasyon.Ayarlar)));
         Grup("Benim",
             (!Var(Yetki.RaporGor), () => bildirimler),
             (!Var(Yetki.SistemYonet), () => new QrModulu(depolar, pdks, k)),
+            // Ücret yetkisi olmayan herkes (vardiya amiri, departman müdürü dahil) yalnızca kendi bordrosunu görür.
+            (!ucret, () => new BordroModulu(depolar, k.Personel)),
             (!Var(Yetki.ZimmetYaz), () => new ZimmetModulu(depolar, false, k.Personel)));
         return gruplar.Where(g => g.Item2.Count > 0).Select(g => (g.Item1, g.Item2.ToArray())).ToArray();
     }
 
     private T? Modul<T>() where T : ModulTabani => _moduller.OfType<T>().FirstOrDefault();
 
+    /// <summary>Ctrl+K listesi: kullanıcının menüsündeki ekranlar ve Personel ekranı varsa personeller.</summary>
+    private List<KomutArama.Oge> AramaOgeleri(Depolar depolar, YanMenu yanMenu)
+    {
+        var ogeler = _moduller.Distinct()
+            .Select(m => new KomutArama.Oge(m.Baslik, "Ekran", m.Simge, () => { yanMenu.Sec(m); Ac(m); }))
+            .ToList();
+        if (_sohbet is not null) ogeler.Add(new KomutArama.Oge("Asistan", "Sohbet", Simgeler.Sohbet, _sohbet.Ac));
+        if (Modul<PersonelModulu>() is { } personelEkrani)
+            ogeler.AddRange(depolar.Personeller.HepsiniGetir().Select(p => new KomutArama.Oge(p.AdSoyad, "Personel", Simgeler.Kisiler, () =>
+            {
+                yanMenu.Sec(personelEkrani);
+                Ac(personelEkrani);
+                personelEkrani.Odakla(p.Id);
+            })));
+        return ogeler;
+    }
+
+    /// <summary>Ctrl+K her ekranda arama açar. Diğer kısayollar (F5, Ctrl+N, Ctrl+F, F2, Del) ekranın kendisindedir.</summary>
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Control | Keys.K))
+        {
+            _aramaAc();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     /// <summary>Ekran türüyle (PersonelModulu) veya kayıt türüyle (TamZamanliPersonel → Personel ekranı) arar.</summary>
     private ModulTabani? EkranBul(Type tur) => typeof(ModulTabani).IsAssignableFrom(tur)
         ? _moduller.FirstOrDefault(tur.IsInstanceOfType)
         : _moduller.FirstOrDefault(m => m.KayitTuru is { } k && k.IsAssignableFrom(tur));
 
-    /// <summary>Hangi ekran olduğu önemli değil: hepsi ModulTabani olduğu için aynı şekilde, yumuşak geçişle açılır.</summary>
+    /// <summary>Hangi ekran olduğu önemli değil: hepsi ModulTabani olduğu için aynı şekilde açılır. Geçiş anındadır.</summary>
     private void Ac(ModulTabani modul)
     {
-        var gecisli = Visible && Tema.Hareketli && !_gecis.IsTransition;
-        if (gecisli) _gecis.StartTransition(pnlIcerik);
-        try
-        {
-            pnlIcerik.Controls.Clear();
-            pnlIcerik.Controls.Add(modul);
-            modul.Yenile();
-        }
-        finally
-        {
-            if (gecisli) _gecis.EndTransition();
-        }
+        pnlIcerik.Controls.Clear();
+        pnlIcerik.Controls.Add(modul);
+        modul.Yenile();
         _ust.Goster(modul.Baslik);
+        _sohbet?.Tazele();
         _ust.Okunmamis(_okunmamisSay());
     }
 }

@@ -12,7 +12,7 @@ public class BordroModulu : ListeModulu<BordroSatiri>
     private readonly BordroServisi _servis;
     private readonly DateEdit _donem = new() { Width = 160, DateTime = DateTime.Today };
 
-    public override string Baslik => "Bordro";
+    public override string Baslik => _yalnizca is null ? "Bordro" : "Bordrom";
 
     public override string Simge => Simgeler.Para;
 

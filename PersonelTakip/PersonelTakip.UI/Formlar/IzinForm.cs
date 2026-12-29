@@ -19,7 +19,7 @@ public class IzinForm : DuzenlemeFormu
 
     public IzinForm(List<Personel> personeller) : base("İzin Talebi", 370)
     {
-        Gorunum(Simgeler.Ucak, Tema.Mor, "Talep, yönetici onayından sonra puantaja işlenir.");
+        Gorunum(Simgeler.Ucak, Tema.AnaRenk, "Talep, yönetici onayından sonra puantaja işlenir.");
         _personel = Alan("Personel", PersonelSecimi(personeller));
         _tur = Alan("İzin türü", new ComboBoxEdit());
         _tur.EnumDoldur<IzinTuru>();

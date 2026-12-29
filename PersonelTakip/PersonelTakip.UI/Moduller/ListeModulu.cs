@@ -85,10 +85,12 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         };
         _gorunum.KeyDown += (_, e) =>
         {
-            if (e.KeyCode == Keys.Delete && _gorunum.GetFocusedRow() is T silinecek && Islem("Sil") is { } sil)
+            // F2 ve Del, satır menüsündeki "Düzenle" ve "Sil" ile aynı işi yapar; yalnızca tablo odaktayken.
+            var kisayol = e.KeyCode switch { Keys.F2 => "Düzenle", Keys.Delete => "Sil", _ => null };
+            if (kisayol is not null && e.Modifiers == Keys.None && _gorunum.GetFocusedRow() is T odak && Islem(kisayol) is { } islem)
             {
                 e.Handled = true;
-                BeginInvoke(() => sil(silinecek));
+                BeginInvoke(() => islem(odak));
                 return;
             }
             if (e.KeyCode is not (Keys.Enter or Keys.Apps) || _satirIslemleri.Count == 0) return;
@@ -111,7 +113,7 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         };
 
         _arama = new SearchControl { Client = _tablo, Width = 210, Name = "Ara" };
-        _arama.Properties.NullValuePrompt = "Ara... (Ctrl+F)";
+        _arama.Properties.NullValuePrompt = "Ara (Ctrl+F)";
         Kontrol(_arama);
 
         _tablo.SizeChanged += (_, _) => { if (_tablo.DataSource is not null && _tablo.IsHandleCreated) Sigdir(); };
@@ -383,14 +385,17 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         _gorunum.OptionsSelection.EnableAppearanceHotTrackedRow = DefaultBoolean.True;
         _gorunum.FocusRectStyle = DrawFocusRectStyle.None;
         _gorunum.FixedLineWidth = 1;
-        _gorunum.RowHeight = 48;
-        _gorunum.ColumnPanelRowHeight = 40;
+        _gorunum.RowHeight = Tema.SatirYuksekligi;
+        _gorunum.ColumnPanelRowHeight = 36;
+        Action yogunluk = () => _gorunum.RowHeight = Tema.SatirYuksekligi;
+        Tema.TabloYogunluguDegisti += yogunluk;
+        Disposed += (_, _) => Tema.TabloYogunluguDegisti -= yogunluk;
 
         var a = _gorunum.Appearance;
         Boya(a.Row, Tema.Kart, Tema.Yazi);
         Boya(a.Empty, Tema.Kart, Tema.Yazi);
-        Boya(a.FocusedRow, Cizim.Karistir(Tema.Yesil, Color.White, 0.92), Tema.Yazi);
-        Boya(a.HideSelectionRow, Cizim.Karistir(Tema.Yesil, Color.White, 0.95), Tema.Yazi);
+        Boya(a.FocusedRow, Cizim.Karistir(Tema.AnaRenk, Color.White, 0.92), Tema.Yazi);
+        Boya(a.HideSelectionRow, Cizim.Karistir(Tema.AnaRenk, Color.White, 0.95), Tema.Yazi);
         Boya(a.HotTrackedRow, Tema.Zemin, Tema.Yazi);
         Boya(a.HorzLine, Tema.Cizgi, Tema.Cizgi);
         a.HeaderPanel.Font = DugmeFontu;
@@ -443,15 +448,17 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         {
             Zemin();
             if (!d.Gorunur(satir)) return;
-            var kutu = new Rectangle(r.X + 3, r.Y + (r.Height - 30) / 2, r.Width - 7, 30);
-            Cizim.Doldur(g, kutu, 6, Dugme.Renk(d.Tur), d.Tur == DugmeTuru.Normal ? Tema.SolukYazi : null);
-            Cizim.Yazi(g, d.Metin, DugmeFontu, kutu, d.Tur == DugmeTuru.Normal ? Tema.Yazi : Color.White);
+            var boy = Math.Min(28, r.Height - 6);
+            var kutu = new Rectangle(r.X + 3, r.Y + (r.Height - boy) / 2, r.Width - 7, boy);
+            var ana = d.Tur == DugmeTuru.Ana; // Ana dolu vişne; Normal ve Tehlike çerçeveli (bkz. Dugme).
+            Cizim.Doldur(g, kutu, 4, ana ? Tema.AnaRenk : Tema.Kart, ana ? null : Tema.Kenar);
+            Cizim.Yazi(g, d.Metin, DugmeFontu, kutu, ana ? Color.White : Dugme.Renk(d.Tur));
         }
         else if (e.Column == _zamanKolonu)
         {
             Zemin();
             var x = r.X + 138;
-            using (var kalem = new Pen(Cizim.Karistir(Tema.Yesil, Color.White, 0.6), 2)) g.DrawLine(kalem, x, r.Y, x, r.Bottom);
+            using (var kalem = new Pen(Cizim.Karistir(Tema.AnaRenk, Color.White, 0.6), 2)) g.DrawLine(kalem, x, r.Y, x, r.Bottom);
             Cizim.Daire(g, new RectangleF(x - 7, r.Y + r.Height / 2F - 7, 14, 14), Color.White);
             Cizim.Daire(g, new RectangleF(x - 6, r.Y + r.Height / 2F - 6, 12, 12), _zamanRengi!(satir));
             Cizim.Yazi(g, e.DisplayText, e.Appearance.Font, new Rectangle(r.X + 8, r.Y, 120, r.Height), Tema.SolukYazi, Cizim.Sol);
@@ -459,11 +466,12 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
         else if (KisiKolonu(e.Column) && e.DisplayText != "")
         {
             Zemin();
-            Cizim.Avatar(g, e.DisplayText, new Rectangle(r.X + 6, r.Y + (r.Height - 32) / 2, 32, 32));
+            var boy = Math.Min(32, r.Height - 8);
+            Cizim.Avatar(g, e.DisplayText, new Rectangle(r.X + 6, r.Y + (r.Height - boy) / 2, boy, boy));
             var bagli = Bag(e.Column, satir) is not null;
             using var yazi = BaglantiFontu(e.Appearance.Font, e);
-            Cizim.Yazi(g, e.DisplayText, yazi ?? e.Appearance.Font, new Rectangle(r.X + 46, r.Y, r.Width - 48, r.Height),
-                bagli ? Tema.Mavi : Tema.Yazi, Cizim.Sol);
+            Cizim.Yazi(g, e.DisplayText, yazi ?? e.Appearance.Font, new Rectangle(r.X + boy + 14, r.Y, r.Width - boy - 16, r.Height),
+                bagli ? Tema.AnaRenk : Tema.Yazi, Cizim.Sol);
         }
         else if (Tema.DurumRengi(e.CellValue) is { } renk)
         {
@@ -476,7 +484,7 @@ public abstract class ListeModulu<T> : ModulTabani where T : class
             Zemin();
             using var yazi = BaglantiFontu(e.Appearance.Font, e);
             var sag = e.Column.ColumnType != typeof(string) && e.CellValue is IConvertible and not string and not Enum;
-            Cizim.Yazi(g, e.DisplayText, yazi ?? e.Appearance.Font, new Rectangle(r.X + 4, r.Y, r.Width - 10, r.Height), Tema.Mavi,
+            Cizim.Yazi(g, e.DisplayText, yazi ?? e.Appearance.Font, new Rectangle(r.X + 4, r.Y, r.Width - 10, r.Height), Tema.AnaRenk,
                 sag ? TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding : Cizim.Sol);
         }
 

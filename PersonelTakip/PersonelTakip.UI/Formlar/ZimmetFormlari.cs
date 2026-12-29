@@ -19,7 +19,7 @@ public class DemirbasForm : DuzenlemeFormu
     public DemirbasForm(Demirbas? demirbas) : base("Demirbaş", 300)
     {
         _eski = demirbas;
-        Gorunum(Simgeler.Cihaz, Tema.Mavi, "Personele teslim edilebilecek şirket eşyası.", demirbas is null ? "Yeni Demirbaş" : demirbas.Ad);
+        Gorunum(Simgeler.Cihaz, Tema.AnaRenk, "Personele teslim edilebilecek şirket eşyası.", demirbas is null ? "Yeni Demirbaş" : demirbas.Ad);
         _ad = Alan("Ad", new TextEdit { Text = demirbas?.Ad ?? "" });
         _ad.Properties.MaxLength = 100;
         _tur = Alan("Tür", EnumKutusu<DemirbasTuru>(demirbas?.Tur ?? DemirbasTuru.Bilgisayar));
@@ -68,7 +68,7 @@ public class ZimmetForm : DuzenlemeFormu
     public ZimmetForm(List<Demirbas> depodakiler, List<Personel> personeller, Demirbas? secili = null, Personel? personel = null)
         : base("Zimmet Ver", 300, "Teslim Et")
     {
-        Gorunum(Simgeler.Cihaz, Tema.Mavi, "Teslimden sonra tutanağı yazdırıp imzalatın.");
+        Gorunum(Simgeler.Cihaz, Tema.AnaRenk, "Teslimden sonra tutanağı yazdırıp imzalatın.");
         _demirbas = Alan("Demirbaş", Secim(depodakiler, "Demirbaş", "Depodaki demirbaşı seçin"));
         if (secili is not null) _demirbas.EditValue = secili.Id;
         _personel = Alan("Personel", PersonelSecimi(personeller));
@@ -95,7 +95,7 @@ public class IadeForm : DuzenlemeFormu
 
     public IadeForm(Zimmet zimmet) : base("İade Al", 220, "İade Al")
     {
-        Gorunum(Simgeler.Cihaz, Tema.Yesil, $"{zimmet.AdSoyad} · {zimmet.VerisTarihi:dd.MM.yyyy} tarihinde verildi.", zimmet.DemirbasAdi);
+        Gorunum(Simgeler.Cihaz, Tema.AnaRenk, $"{zimmet.AdSoyad} · {zimmet.VerisTarihi:dd.MM.yyyy} tarihinde verildi.", zimmet.DemirbasAdi);
         _tarih = Alan("İade tarihi", new DateEdit { DateTime = DateTime.Today });
         _arizali = Alan("Durum", new CheckEdit { Text = "Arızalı teslim alındı" });
     }

@@ -33,7 +33,12 @@ public class BildirimModulu : ModulTabani
 
         _kartlar.ClientSizeChanged += (_, _) => Boyutla();
         Govde.Controls.Add(_kartlar);
-        if (kullanici.Rol == Rol.Yonetici) Govde.Controls.Add(DuyuruKutusu());
+        if (kullanici.Rol == Rol.Yonetici)
+        {
+            Govde.Controls.Add(DuyuruKutusu());
+            // Duyuru metnine sağ tıkla: yazım düzeltme, ton, kısaltma, çeviri.
+            YapayZekaBaglantisi.MetinAraclariEkle(_metin);
+        }
     }
 
     /// <summary>Yönetici ve İK kuruma (alıcısız) yazılanları, diğerleri kendilerine yazılanları görür. İK kendisine yazılanları da görür.</summary>
@@ -63,11 +68,11 @@ public class BildirimModulu : ModulTabani
     /// <summary>Bildirim türünün simgesi ve rengi. Liste ve açılan kutu aynı görünür.</summary>
     private static (string Simge, Color Renk) Gorunum(BildirimTuru tur) => tur switch
     {
-        BildirimTuru.Duyuru => (Simgeler.Duyuru, Tema.Mavi),
-        BildirimTuru.Hatirlatici => (Simgeler.Saat, Tema.Turuncu),
-        BildirimTuru.Suphe => (Simgeler.Uyari, Tema.Kirmizi),
-        BildirimTuru.GirisCikis => (Simgeler.Giris, Tema.Yesil),
-        _ => (Simgeler.Ayar, Tema.Gri)
+        BildirimTuru.Duyuru => (Simgeler.Duyuru, Tema.AnaRenk),
+        BildirimTuru.Hatirlatici => (Simgeler.Saat, Tema.Uyari),
+        BildirimTuru.Suphe => (Simgeler.Uyari, Tema.Tehlike),
+        BildirimTuru.GirisCikis => (Simgeler.Giris, Tema.Basari),
+        _ => (Simgeler.Ayar, Tema.Notr)
     };
 
     /// <summary>Bildirimin gideceği ekranı bulur. Ekran bu kullanıcının menüsünde yoksa null döner.</summary>
@@ -164,7 +169,7 @@ public class BildirimModulu : ModulTabani
             Cizim.Yazi(g, _b.Metin, MetinYazisi, new Rectangle(68, 44, Width - 92, 36), Tema.SolukYazi,
                 TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             Cizim.Yazi(g, Once(_b.Zaman), MetinYazisi, new Rectangle(68, 88, Width - 92, 18), Tema.SolukYazi, Cizim.Sol);
-            if (!_b.Okundu) Cizim.Daire(g, new RectangleF(Width - 34, 26, 10, 10), Tema.Yesil);
+            if (!_b.Okundu) Cizim.Daire(g, new RectangleF(Width - 34, 26, 10, 10), Tema.AnaRenk);
             if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle, -12, -12));
         }
 

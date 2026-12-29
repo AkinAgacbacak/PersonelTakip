@@ -6,6 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="DevExpress.AIIntegration.WinForms" Version="26.1.6" />
     <PackageReference Include="DevExpress.Win.Design" Version="26.1.6" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>

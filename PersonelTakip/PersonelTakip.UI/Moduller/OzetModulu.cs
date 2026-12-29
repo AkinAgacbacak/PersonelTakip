@@ -8,11 +8,9 @@ namespace PersonelTakip.UI.Moduller;
 [System.ComponentModel.DesignerCategory("Code")]
 public class OzetModulu : ModulTabani
 {
-    private readonly SayiKarti[] _sayilar =
-    [
-        new("Toplam Personel", Simgeler.Kisiler, Tema.Yesil), new("Şu An İçeride", Simgeler.Giris, Tema.Mavi),
-        new("Bugün İzinli", Simgeler.Ucak, Tema.Turuncu), new("Bekleyen İzin", Simgeler.Saat, Tema.Mor)
-    ];
+    private readonly OzetSeridi _sayilar = new(
+        ("Toplam Personel", null), ("Şu An İçeride", Tema.Basari), ("Bugün İzinli", null), ("Bekleyen İzin", Tema.Uyari))
+    { Dock = DockStyle.Top };
     private readonly ChartControl _departman = Grafik.Olustur(ViewType.Doughnut, "Personel");
     private readonly ChartControl _hafta = Grafik.Olustur(ViewType.Line, "Zamanında", "Geç", "İzinli");
     private readonly HareketKarti _hareketler = new() { Dock = DockStyle.Right, Width = 320 };
@@ -37,15 +35,6 @@ public class OzetModulu : ModulTabani
         halka.TotalLabel.Visible = true;
         halka.TotalLabel.TextPattern = "{TV}";
 
-        var sayilar = Grafik.Izgara(_sayilar.Length, 1);
-        sayilar.Dock = DockStyle.Top;
-        sayilar.Height = 116;
-        foreach (var kart in _sayilar)
-        {
-            kart.Dock = DockStyle.Fill;
-            kart.Margin = Padding.Empty;
-            sayilar.Controls.Add(kart);
-        }
         var grafikler = Grafik.Izgara(1, 2);
         grafikler.Controls.Add(Grafik.Kartta("Departmana Göre Personel", _departman));
         grafikler.Controls.Add(Grafik.Kartta("Son 7 Gün", _hafta));
@@ -55,7 +44,7 @@ public class OzetModulu : ModulTabani
 
         Govde.Controls.Add(grafikler);
         Govde.Controls.Add(_hareketler);
-        Govde.Controls.Add(sayilar);
+        Govde.Controls.Add(_sayilar);
     }
 
     /// <summary>
@@ -67,15 +56,15 @@ public class OzetModulu : ModulTabani
         var gun = PuantajDetayi(DateTime.Today);
         if (Gidilebilir<PersonelModulu>())
         {
-            _sayilar[0].Tiklaninca("Personel listesini aç", () => Git<PersonelModulu>());
+            _sayilar.Tiklaninca(0, "Personel listesini aç", () => Git<PersonelModulu>());
             Grafik.Tiklaninca(_departman, "Tıklayın: departmanın personeli",
                 (departman, _) => Git<PersonelModulu>(m => { m.Suz("Departman", departman); }));
             _hareketler.Tiklandi = p => KaydaGit(p);
         }
         if (Gidilebilir<PuantajDetayModulu>())
         {
-            _sayilar[1].Tiklaninca("Bugün içeride olanları aç", () => gun(GunDurumu.Iceride));
-            _sayilar[2].Tiklaninca("Bugün izinli olanları aç", () => gun(GunDurumu.Izinli));
+            _sayilar.Tiklaninca(1, "Bugün içeride olanları aç", () => gun(GunDurumu.Iceride));
+            _sayilar.Tiklaninca(2, "Bugün izinli olanları aç", () => gun(GunDurumu.Izinli));
             Grafik.Tiklaninca(_hafta, "Tıklayın: o günün puantajı", (arguman, seri) =>
             {
                 if (!_haftaGunleri.TryGetValue(arguman, out var tarih)) return;
@@ -83,7 +72,7 @@ public class OzetModulu : ModulTabani
             });
         }
         if (Gidilebilir<IzinModulu>())
-            _sayilar[3].Tiklaninca("Onay bekleyen izinleri aç", () => Git<IzinModulu>(m => { m.SekmeSec("Bekleyenler"); }));
+            _sayilar.Tiklaninca(3, "Onay bekleyen izinleri aç", () => Git<IzinModulu>(m => { m.SekmeSec("Bekleyenler"); }));
 
         Action<GunDurumu?> PuantajDetayi(DateTime tarih) => durum => Git<PuantajDetayModulu>(m =>
         {
@@ -104,10 +93,10 @@ public class OzetModulu : ModulTabani
         var kayitlar = Depolar.GirisCikislar.HepsiniGetir();
         var gunler = new PuantajHesabi(Depolar).Hesapla(DateTime.Today.AddDays(-6), DateTime.Today, DateTime.Now);
 
-        _sayilar[0].Goster(personeller.Count, $"{Depolar.Departmanlar.HepsiniGetir().Count} departman");
-        _sayilar[1].Goster(kayitlar.Count(k => k.Cikis is null), $"{gunler.Count(g => g.Gun == DateTime.Today && g.GecDakika > 0)} kişi geç geldi");
-        _sayilar[2].Goster(izinler.Count(i => i.Durum == OnayDurumu.Onaylandi && i.Baslangic <= DateTime.Today && DateTime.Today <= i.Bitis), "Onaylı izinler");
-        _sayilar[3].Goster(izinler.Count(i => i.Durum == OnayDurumu.Bekliyor), "Onay bekliyor");
+        _sayilar.Goster(0, personeller.Count, $"{Depolar.Departmanlar.HepsiniGetir().Count} departman");
+        _sayilar.Goster(1, kayitlar.Count(k => k.Cikis is null), $"{gunler.Count(g => g.Gun == DateTime.Today && g.GecDakika > 0)} kişi geç geldi");
+        _sayilar.Goster(2, izinler.Count(i => i.Durum == OnayDurumu.Onaylandi && i.Baslangic <= DateTime.Today && DateTime.Today <= i.Bitis), "Onaylı izinler");
+        _sayilar.Goster(3, izinler.Count(i => i.Durum == OnayDurumu.Bekliyor), "Onay bekliyor");
 
         Grafik.Doldur(_departman, 0, personeller.GroupBy(p => p.Departman?.Ad ?? "Departmansız").Select(g => (g.Key, (double)g.Count())));
         Func<PuantajGunu, bool>[] olcutler =
@@ -169,7 +158,7 @@ public class OzetModulu : ModulTabani
                 var y = 50 + i * 48;
                 Cizim.Avatar(g, ad, new Rectangle(22, y + 4, 34, 34));
                 Cizim.Yazi(g, ad, AdFontu, new Rectangle(66, y + 4, Width - 190, 18), Tema.Yazi, Cizim.Sol);
-                Cizim.Yazi(g, islem, AltFont, new Rectangle(66, y + 22, Width - 190, 16), islem == "Giriş" ? Tema.Yesil : Tema.Kirmizi, Cizim.Sol);
+                Cizim.Yazi(g, islem, AltFont, new Rectangle(66, y + 22, Width - 190, 16), islem == "Giriş" ? Tema.Basari : Tema.SolukYazi, Cizim.Sol);
                 Cizim.Yazi(g, zaman.ToString("dd.MM HH:mm"), AltFont, new Rectangle(Width - 112, y, 88, 42), Tema.SolukYazi,
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }

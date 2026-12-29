@@ -22,11 +22,11 @@ public class SifreForm : DuzenlemeFormu
     {
         _ilkGiris = ilkGiris;
         if (ilkGiris)
-            Gorunum(Simgeler.Kilit, Tema.Mavi,
+            Gorunum(Simgeler.Kilit, Tema.AnaRenk,
                 $"Kendi şifrenizi belirleyin (en az {Kullanici.EnAzSifreUzunlugu} karakter).",
                 $"Hoş geldiniz, {kullanici.Personel?.Ad ?? kullanici.KullaniciAdi}");
         else
-            Gorunum(Simgeler.Kilit, Tema.Mavi, $"En az {Kullanici.EnAzSifreUzunlugu} karakter.", $"Şifre: {kullanici.KullaniciAdi}");
+            Gorunum(Simgeler.Kilit, Tema.AnaRenk, $"En az {Kullanici.EnAzSifreUzunlugu} karakter.", $"Şifre: {kullanici.KullaniciAdi}");
         _servis = servis;
         _kullanici = kullanici;
         if (eskiSor) _eski = Alan("Eski şifre", SifreAlani());

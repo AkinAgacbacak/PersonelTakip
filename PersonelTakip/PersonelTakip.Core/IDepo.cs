@@ -26,7 +26,8 @@ public record Depolar(
     IDepo<Demirbas> Demirbaslar,
     IDepo<Zimmet> Zimmetler,
     IDepo<Ozluk> Ozlukler,
-    IDepo<PersonelBelgesi> Belgeler)
+    IDepo<PersonelBelgesi> Belgeler,
+    IDepo<YapayZeka.Sohbet> Sohbetler)
 {
     /// <summary>
     /// Oturumdaki kişinin görebildiği ve değiştirebildiği veri. Neyi yapabileceğini rolün yetkileri,
@@ -106,6 +107,8 @@ public record Depolar(
                 guncelleyebilir: o => Var(Yetki.OzlukYaz) && Kapsamda(o.Personel)),
             new KisiselDepo<PersonelBelgesi>(Belgeler, b => Var(Yetki.OzlukGor) && Kapsamda(b.Personel),
                 ekleyebilir: b => Var(Yetki.OzlukYaz) && Kapsamda(b.Personel),
-                silebilir: b => Var(Yetki.OzlukYaz) && Kapsamda(b.Personel)));
+                silebilir: b => Var(Yetki.OzlukYaz) && Kapsamda(b.Personel)),
+            // Sohbet geçmişi yalnızca yöneticide tutulur.
+            new KisiselDepo<YapayZeka.Sohbet>(Sohbetler, _ => false));
     }
 }

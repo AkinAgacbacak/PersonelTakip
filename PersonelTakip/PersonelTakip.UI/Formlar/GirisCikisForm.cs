@@ -17,7 +17,7 @@ public class GirisCikisForm : DuzenlemeFormu
 
     public GirisCikisForm(List<Personel> personeller) : base("Elle Giriş-Çıkış", 290)
     {
-        Gorunum(Simgeler.Giris, Tema.Mavi, "Unutulan giriş veya çıkışı elle kaydedin.");
+        Gorunum(Simgeler.Giris, Tema.AnaRenk, "Unutulan giriş veya çıkışı elle kaydedin.");
         _personel = Alan("Personel", PersonelSecimi(personeller));
         _gun = Alan("Gün", new DateEdit { DateTime = DateTime.Today });
         _giris = Alan("Giriş saati", SaatAlani(9));

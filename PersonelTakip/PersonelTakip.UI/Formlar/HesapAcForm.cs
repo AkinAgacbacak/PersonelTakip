@@ -21,7 +21,7 @@ public class HesapAcForm : DuzenlemeFormu
     public HesapAcForm(KullaniciServisi servis, Personel personel, IEnumerable<string> mevcutAdlar, Rol olusturan, string unvan = "")
         : base($"Hesap Aç - {personel.AdSoyad}", 200, "Hesabı Aç")
     {
-        Gorunum(Simgeler.Kilit, Tema.Mavi, "Geçici şifre otomatik üretilir; personel ilk girişte kendi şifresini belirler.");
+        Gorunum(Simgeler.Kilit, Tema.AnaRenk, "Geçici şifre otomatik üretilir; personel ilk girişte kendi şifresini belirler.");
         _servis = servis;
         _personel = personel;
         _ad = Alan("Kullanıcı adı", new TextEdit { Text = HesapBilgisi.KullaniciAdiOner(personel.Ad, personel.Soyad, mevcutAdlar) });

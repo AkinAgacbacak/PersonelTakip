@@ -28,7 +28,7 @@ public class OzlukForm : DuzenlemeFormu
     public OzlukForm(Personel personel, Ozluk? ozluk) : base("Özlük Bilgileri", 720)
     {
         _personel = personel;
-        Gorunum(Simgeler.Kisiler, Tema.Mor, "TC kimlik no ve belgeler yalnızca yöneticiye görünür.", personel.AdSoyad);
+        Gorunum(Simgeler.Kisiler, Tema.AnaRenk, "TC kimlik no ve belgeler yalnızca yöneticiye görünür.", personel.AdSoyad);
         Ust.Avatar = personel.AdSoyad;
         _tc = Alan("TC kimlik no", Metin(ozluk?.TcKimlikNo, 11));
         _tc.Properties.MaskSettings.Set("MaskManagerType", typeof(DevExpress.Data.Mask.RegExpMaskManager));
@@ -102,7 +102,7 @@ public class BelgeForm : DuzenlemeFormu
 
     public BelgeForm(List<Personel> personeller, Personel? secili) : base("Belge Ekle", 360, "Ekle")
     {
-        Gorunum(Simgeler.Rapor, Tema.Mor, "En çok 10 MB. Bitiş tarihi yaklaşınca yöneticiye bildirim düşer.");
+        Gorunum(Simgeler.Rapor, Tema.AnaRenk, "En çok 10 MB. Bitiş tarihi yaklaşınca yöneticiye bildirim düşer.");
         _personel = Alan("Personel", PersonelSecimi(personeller));
         if (secili is not null) _personel.EditValue = secili.Id;
         _tur = Alan("Belge türü", DemirbasForm.EnumKutusu(BelgeTuru.Sozlesme));
