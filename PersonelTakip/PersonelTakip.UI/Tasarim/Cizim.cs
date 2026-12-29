@@ -70,6 +70,16 @@ static class Cizim
         TextRenderer.DrawText(g, simge, font, r, renk, Orta & ~TextFormatFlags.EndEllipsis);
     }
 
+    /// <summary>Saydam resme simge çizer; TextRenderer saydam zeminde çalışmaz.</summary>
+    public static void SaydamSimge(Graphics g, string simge, float boyut, RectangleF r, Color renk)
+    {
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        using var font = new Font(SimgeYazisi, boyut);
+        using var firca = new SolidBrush(renk);
+        using var bicim = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(simge, font, firca, r, bicim);
+    }
+
     /// <summary>Fotoğraf olmadığı için adın baş harfleri, vişne zemin üstünde.</summary>
     public static void Avatar(Graphics g, string ad, Rectangle r)
     {
@@ -105,5 +115,6 @@ static class Simgeler
         Grafik = "", Rapor = "", Liste = "", Kronometre = "", Ucak = "", Bina = "",
         Kilit = "", Baglanti = "", Uyari = "", Duyuru = "", Asagi = "", Daha = "",
         Giris = "", Vardiya = "",
-        Bilgi = "", Tamam = "", Hata = "", Sil = "", Soru = "", Bayrak = "\uE7C1", Ara = "\uE721";
+        Bilgi = "", Tamam = "", Hata = "", Sil = "", Soru = "", Bayrak = "\uE7C1", Ara = "\uE721",
+        Asistan = "\uE99A", Sohbet = "\uE8BD", Gecmis = "\uE81C", Geri = "\uE72B", Arti = "\uE710", Kapat = "\uE711", Gonder = "\uE724", Durdur = "\uE71A";
 }

@@ -9,6 +9,13 @@ public static class EnumMetni
     public static string Metin(this Enum deger) => deger switch
     {
         PersonelTuru.TamZamanli => "Tam zamanlı",
+        Core.YapayZeka.AnomaliOnemi.Kritik => "Kritik",
+        Core.YapayZeka.AnomaliOnemi.Dikkat => "Dikkat",
+        Core.YapayZeka.AnomaliOnemi.Bilgi => "Bilgi",
+        Core.YapayZeka.YzSaglayici.Kapali => "Kapalı",
+        Core.YapayZeka.YzSaglayici.Claude => "Claude (Anthropic)",
+        Core.YapayZeka.YzSaglayici.Grok => "Grok (xAI)",
+        Core.YapayZeka.YzSaglayici.Ollama => "Ollama (yerel)",
         IzinTuru.Yillik => "Yıllık",
         IzinTuru.Saatlik => "Saatlik",
         IzinTuru.Ucretsiz => "Ücretsiz",

@@ -124,7 +124,9 @@ static class Tema
     {
         OnayDurumu.Onaylandi or GunDurumu.Calisti or GunDurumu.Iceride or DemirbasDurumu.Depoda => Basari,
         OnayDurumu.Bekliyor or GunDurumu.Bekleniyor or DemirbasDurumu.Arizali => Uyari,
-        OnayDurumu.Reddedildi or GunDurumu.Devamsiz => Tehlike,
+        OnayDurumu.Reddedildi or GunDurumu.Devamsiz or Core.YapayZeka.AnomaliOnemi.Kritik => Tehlike,
+        Core.YapayZeka.AnomaliOnemi.Dikkat => Uyari,
+        Core.YapayZeka.AnomaliOnemi.Bilgi => Notr,
         GunDurumu.Izinli or GunDurumu.Tatil or GunDurumu.PlanYok or DemirbasDurumu.Zimmetli or DemirbasDurumu.Hurda
             or PersonelTuru or Rol => Notr,
         _ => null

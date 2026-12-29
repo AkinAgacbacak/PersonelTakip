@@ -33,7 +33,12 @@ public class BildirimModulu : ModulTabani
 
         _kartlar.ClientSizeChanged += (_, _) => Boyutla();
         Govde.Controls.Add(_kartlar);
-        if (kullanici.Rol == Rol.Yonetici) Govde.Controls.Add(DuyuruKutusu());
+        if (kullanici.Rol == Rol.Yonetici)
+        {
+            Govde.Controls.Add(DuyuruKutusu());
+            // Duyuru metnine sağ tıkla: yazım düzeltme, ton, kısaltma, çeviri.
+            YapayZekaBaglantisi.MetinAraclariEkle(_metin);
+        }
     }
 
     /// <summary>Yönetici ve İK kuruma (alıcısız) yazılanları, diğerleri kendilerine yazılanları görür. İK kendisine yazılanları da görür.</summary>

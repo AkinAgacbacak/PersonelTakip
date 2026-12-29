@@ -24,7 +24,7 @@ static class BellekDeposu
         new BellekDeposu<Vardiya>(), new BellekDeposu<VardiyaAtama>(), new BellekDeposu<Mesai>(),
         new BellekDeposu<Bildirim>(), new BellekDeposu<Cihaz>(), new BellekDeposu<Ayar>(), new BellekDeposu<Tatil>(),
         new BellekDeposu<Demirbas>(), new BellekDeposu<Zimmet>(),
-        new BellekDeposu<Ozluk>(), new BellekDeposu<PersonelBelgesi>());
+        new BellekDeposu<Ozluk>(), new BellekDeposu<PersonelBelgesi>(), new BellekDeposu<PersonelTakip.Core.YapayZeka.Sohbet>());
 }
 
 public class IsKuraliTestleri

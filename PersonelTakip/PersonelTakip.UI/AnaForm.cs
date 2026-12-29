@@ -4,6 +4,7 @@ using DevExpress.XtraBars.Alerter;
 using DevExpress.XtraEditors;
 using PersonelTakip.Core;
 using PersonelTakip.Core.Entegrasyon;
+using PersonelTakip.Core.YapayZeka;
 using PersonelTakip.UI.Formlar;
 using PersonelTakip.UI.Moduller;
 using PersonelTakip.UI.Tasarim;
@@ -17,6 +18,7 @@ public partial class AnaForm : XtraForm
     private readonly UstCubuk _ust = null!;
     private readonly Func<int> _okunmamisSay = () => 0;
     private readonly Action _aramaAc = () => { };
+    private readonly SohbetPenceresi? _sohbet;
 
     // Visual Studio tasarımcısı parametresiz kurucuya ihtiyaç duyar.
     public AnaForm()
@@ -83,6 +85,9 @@ public partial class AnaForm : XtraForm
             yanMenu.Sec(bildirimler);
             Ac(bildirimler);
         };
+        SohbetGecmisi.EskileriSil(tumDepolar.Sohbetler, DateTime.Now);
+        _sohbet = new SohbetPenceresi(depolar, kullanici, entegrasyon.Ayarlar, () => _aramaAc());
+        _sohbet.Bagla(this);
         yanMenu.Sec(_moduller[0]);
         Ac(_moduller[0]);
 
@@ -90,6 +95,7 @@ public partial class AnaForm : XtraForm
         FormClosed += (_, _) =>
         {
             _bildirimZamani.Dispose();
+            _sohbet.Dispose();
             yanMenu.Dispose();
             _moduller.ForEach(m => m.Dispose());
         };
@@ -169,7 +175,8 @@ public partial class AnaForm : XtraForm
         Grup("Genel",
             (Var(Yetki.RaporGor), () => new OzetModulu(depolar, k.Rol == Rol.Yonetici)),
             (Var(Yetki.RaporGor), () => new GrafikModulu(depolar, ucret)),
-            (Var(Yetki.RaporGor), () => bildirimler));
+            (Var(Yetki.RaporGor), () => bildirimler),
+            (Var(Yetki.PuantajGor), () => new YzRaporModulu(depolar, k, entegrasyon.Ayarlar)));
         Grup("Çalışma Takibi",
             (true, () => new PuantajModulu(depolar, pdks, k)),
             (Var(Yetki.PuantajGor) || Var(Yetki.VardiyaAta), () => new VardiyaPlaniModulu(depolar)),
@@ -196,7 +203,8 @@ public partial class AnaForm : XtraForm
             (Var(Yetki.PuantajYaz), () => new SupheModulu(depolar)),
             (Var(Yetki.SistemYonet), () => new CihazModulu(depolar)),
             (Var(Yetki.HesapYonet), () => new KullaniciModulu(depolar, k)),
-            (Var(Yetki.SistemYonet), () => new AyarModulu(depolar, entegrasyon)));
+            (Var(Yetki.SistemYonet), () => new AyarModulu(depolar, entegrasyon)),
+            (Var(Yetki.SistemYonet), () => new YzAyarModulu(depolar, entegrasyon.Ayarlar)));
         Grup("Benim",
             (!Var(Yetki.RaporGor), () => bildirimler),
             (!Var(Yetki.SistemYonet), () => new QrModulu(depolar, pdks, k)),
@@ -214,6 +222,7 @@ public partial class AnaForm : XtraForm
         var ogeler = _moduller.Distinct()
             .Select(m => new KomutArama.Oge(m.Baslik, "Ekran", m.Simge, () => { yanMenu.Sec(m); Ac(m); }))
             .ToList();
+        if (_sohbet is not null) ogeler.Add(new KomutArama.Oge("Asistan", "Sohbet", Simgeler.Sohbet, _sohbet.Ac));
         if (Modul<PersonelModulu>() is { } personelEkrani)
             ogeler.AddRange(depolar.Personeller.HepsiniGetir().Select(p => new KomutArama.Oge(p.AdSoyad, "Personel", Simgeler.Kisiler, () =>
             {
@@ -247,6 +256,7 @@ public partial class AnaForm : XtraForm
         pnlIcerik.Controls.Add(modul);
         modul.Yenile();
         _ust.Goster(modul.Baslik);
+        _sohbet?.Tazele();
         _ust.Okunmamis(_okunmamisSay());
     }
 }

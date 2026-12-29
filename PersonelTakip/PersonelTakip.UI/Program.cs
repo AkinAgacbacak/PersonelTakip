@@ -29,6 +29,7 @@ static class Program
             var depolar = new Veritabani().DepolariOlustur();
             using var entegrasyon = new EntegrasyonServisi(depolar);
             entegrasyon.ApiyiBaslat();
+            YapayZekaBaglantisi.Yukle(entegrasyon.Ayarlar);
             while (true)
             {
                 using var giris = new GirisForm(depolar);
