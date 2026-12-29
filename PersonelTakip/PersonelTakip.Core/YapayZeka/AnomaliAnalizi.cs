@@ -57,14 +57,10 @@ public static class AnomaliAnalizi
     }
 
     /// <summary>
-    /// Geç kalma ne zaman "örüntü" sayılır? Ad soyadı çağıran doldurur, burada boş bırakılabilir.
-    /// <paramref name="ozet"/>.GecKalma: geç kalınan gün sayısı, <paramref name="ozet"/>.GecDakika: toplam geç dakika
-    /// (vardiya toleransı zaten düşülmüş), <paramref name="planliGun"/>: gelmesi beklenen gün sayısı.
-    /// Örüntü yoksa null döner.
+    /// Dönemde 3 gün geç kalan "Dikkat", 5 gün geç kalan "Kritik" olur. Vardiya toleransı içindeki gecikme sayılmaz.
+    /// Örüntü yoksa null döner; ad soyadı çağıran doldurur.
     /// </summary>
-    internal static Anomali? GecKalmaDegerlendir(PuantajOzeti ozet, int planliGun)
-    {
-        // TODO: Geç kalma eşiklerini burada belirleyin.
-        return null;
-    }
+    private static Anomali? GecKalmaDegerlendir(PuantajOzeti ozet, int planliGun) => ozet.GecKalma < 3 ? null
+        : new("", "Geç kalma", $"Gelmesi beklenen {planliGun} günün {ozet.GecKalma} gününde geç kaldı (toplam {ozet.GecDakika} dakika).",
+            ozet.GecKalma >= 5 ? AnomaliOnemi.Kritik : AnomaliOnemi.Dikkat);
 }

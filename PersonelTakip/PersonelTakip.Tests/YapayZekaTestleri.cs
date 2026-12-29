@@ -56,6 +56,28 @@ public class YapayZekaTestleri
         Assert.Empty(Araclar(new Kullanici("admin", Rol.Yonetici)).Bul(Pazartesi, Cuma));
     }
 
+    [Theory]
+    [InlineData(2, null)]
+    [InlineData(3, AnomaliOnemi.Dikkat)]
+    [InlineData(4, AnomaliOnemi.Dikkat)]
+    [InlineData(5, AnomaliOnemi.Kritik)]
+    public void Gec_kalma_uc_gunde_dikkat_bes_gunde_kritik(int gecGun, AnomaliOnemi? beklenen)
+    {
+        var p = Kisi("Ece", _satis);
+        for (var i = 0; i < 5; i++)
+        {
+            var gun = Pazartesi.AddDays(i);
+            _d.GirisCikislar.Ekle(new GirisCikis(p, gun.AddHours(i < gecGun ? 10 : 9), gun.AddHours(18), 60));
+        }
+
+        var gec = Araclar(new Kullanici("admin", Rol.Yonetici)).Bul(Pazartesi, Cuma).SingleOrDefault(a => a.Tur == "Geç kalma");
+
+        Assert.Equal(beklenen, gec?.Onem);
+        if (gec is null) return;
+        Assert.Equal("Ece Test", gec.AdSoyad);
+        Assert.Contains($"5 günün {gecGun} gününde", gec.Aciklama);
+    }
+
     [Fact]
     public void Supheli_kayit_bulgu_olur()
     {
