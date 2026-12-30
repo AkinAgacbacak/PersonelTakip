@@ -58,6 +58,17 @@ Adımlar:
 4. İlk açılışta veritabanı otomatik oluşturulur ve ilk yönetici hesabı istenir.
 5. Denemek için Özet Paneli'ndeki "Örnek Veriyi Tamamla" düğmesiyle örnek kayıtlar yüklenebilir.
 
+### Kurulum dosyası hazırlama
+
+`kurulum/PersonelTakip.iss`, Inno Setup 6 betiğidir. Depo kökünde şu iki komut çalıştırılır; `ISCC.exe`, Inno Setup klasöründedir:
+
+```powershell
+dotnet publish PersonelTakip/PersonelTakip.UI -c Release -r win-x64 --self-contained true -p:DebugType=none -p:SatelliteResourceLanguages=tr -o kurulum/yayin
+ISCC.exe kurulum/PersonelTakip.iss
+```
+
+Sonuç: `kurulum/cikti/PersonelTakipKurulum.exe`. Dosya .NET çalışma ortamını içerir. Kurulan bilgisayarda SQL Server LocalDB bulunmalıdır. Kaldırma işlemi veritabanını silmez.
+
 ### Yapay zekâ ayarı (isteğe bağlı)
 
 Uygulama yapay zekâ olmadan da çalışır. Yönetici, "Yapay Zekâ" ekranından sağlayıcıyı seçer.

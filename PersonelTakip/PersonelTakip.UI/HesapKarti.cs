@@ -34,9 +34,9 @@ public class HesapKarti : XtraReport
         Yaz($"{kullanici.Personel?.AdSoyad ?? kullanici.KullaniciAdi} · {kullanici.Rol.Metin()} · {tarih:dd.MM.yyyy}", 10);
         y += 12;
         var kutu = new XRPanel { BoundsF = new RectangleF(0, y, En, 86), Borders = BorderSide.All, BorderColor = Color.Gray, BackColor = Color.FromArgb(245, 247, 250) };
-        kutu.Controls.Add(new XRLabel { Text = "Kullanıcı adı", Font = new DXFont("Segoe UI", 9), BoundsF = new RectangleF(14, 10, 140, 30), TextAlignment = TextAlignment.MiddleLeft });
+        kutu.Controls.Add(new XRLabel { Text = "Kullanıcı adı", Font = new DXFont("Segoe UI", 9), BoundsF = new RectangleF(14, 10, 130, 30), TextAlignment = TextAlignment.MiddleLeft });
         kutu.Controls.Add(new XRLabel { Text = kullanici.KullaniciAdi, Font = new DXFont("Consolas", 15, DXFontStyle.Bold), BoundsF = new RectangleF(150, 10, En - 170, 30), TextAlignment = TextAlignment.MiddleLeft });
-        kutu.Controls.Add(new XRLabel { Text = "Geçici şifre", Font = new DXFont("Segoe UI", 9), BoundsF = new RectangleF(14, 46, 140, 30), TextAlignment = TextAlignment.MiddleLeft });
+        kutu.Controls.Add(new XRLabel { Text = "Geçici şifre", Font = new DXFont("Segoe UI", 9), BoundsF = new RectangleF(14, 46, 130, 30), TextAlignment = TextAlignment.MiddleLeft });
         kutu.Controls.Add(new XRLabel { Text = geciciSifre, Font = new DXFont("Consolas", 15, DXFontStyle.Bold), BoundsF = new RectangleF(150, 46, En - 170, 30), TextAlignment = TextAlignment.MiddleLeft });
         govde.Controls.Add(kutu);
         y += 104;
