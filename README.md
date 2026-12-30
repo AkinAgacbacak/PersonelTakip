@@ -9,7 +9,7 @@ Personel kaydından net bordroya kadar bütün süreci tek uygulamada toplayan W
 |---|---|
 | **Ders** | YMH219 Nesne Tabanlı Programlama |
 | **Kurum** | Fırat Üniversitesi, Teknoloji Fakültesi, Yazılım Mühendisliği |
-| **Proje raporu** | [NTP-Rapor-Personel-Takip.docx](teslim/NTP-Rapor-Personel-Takip.docx) |
+| **Proje raporu** | [PDF olarak aç](teslim/NTP-Rapor-Personel-Takip.pdf), [Word dosyası](teslim/NTP-Rapor-Personel-Takip.docx) |
 
 ![Özet paneli](docs/gorseller/ozet.png)
 
@@ -47,7 +47,7 @@ Dersin kavramları bu konu üzerinde uygulanmıştır. Tam zamanlı, saatlik ve 
 | Girdi doğrulama ve hata mesajları | `IsKuraliException` ve ekranda Türkçe uyarılar |
 | Yapay zekâ | [Asistan, Dönem Analizi ve metin komutları](#yapay-zekâ) |
 | Raporlama ve dışa aktarma | PDF ve Excel; [örnek çıktılar](teslim/ciktilar) |
-| Yazılı rapor | [NTP-Rapor-Personel-Takip.docx](teslim/NTP-Rapor-Personel-Takip.docx) |
+| Yazılı rapor | [PDF olarak aç](teslim/NTP-Rapor-Personel-Takip.pdf), [Word dosyası](teslim/NTP-Rapor-Personel-Takip.docx) |
 
 ## Teknolojiler
 
