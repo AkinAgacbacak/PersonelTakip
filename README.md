@@ -15,69 +15,78 @@ Personel kaydından net bordroya kadar bütün süreci tek uygulamada toplayan W
 
 ## İçindekiler
 
-- [Özellikler](#özellikler)
-- [Ekran görüntüleri](#ekran-görüntüleri)
-- [Yapay zekâ](#yapay-zekâ)
-- [Roller ve yetkiler](#roller-ve-yetkiler)
-- [Nesne tabanlı tasarım](#nesne-tabanlı-tasarım)
-- [Mimari ve veritabanı](#mimari-ve-veritabanı)
-- [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
-- [Testler](#testler)
-- [Bilinen eksikler](#bilinen-eksikler)
+1. [Projenin amacı](#projenin-amacı)
+2. [Yönerge gereksinimlerinin karşılığı](#yönerge-gereksinimlerinin-karşılığı)
+3. [Teknolojiler](#teknolojiler)
+4. [Mimari](#mimari)
+5. [Veritabanı](#veritabanı)
+6. [Nesne tabanlı tasarım](#nesne-tabanlı-tasarım)
+7. [Uygulamanın tanıtımı](#uygulamanın-tanıtımı)
+8. [Yapay zekâ](#yapay-zekâ)
+9. [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
+10. [Testler](#testler)
+11. [Bilinen eksikler](#bilinen-eksikler)
+12. [Yapay zekâ kullanımı](#yapay-zekâ-kullanımı)
 
-## Özellikler
+## Projenin amacı
 
-| Alan | Neler yapılır |
+Küçük ve orta ölçekli işletmelerde giriş-çıkış, vardiya, izin ve bordro çoğu zaman ayrı dosyalarda tutulur. Bu proje bu işleri tek uygulamada birleştirir. Bir giriş-çıkış kaydı aynı veriden puantaja, fazla mesaiye ve bordroya yansır.
+
+Dersin kavramları bu konu üzerinde uygulanmıştır. Tam zamanlı, saatlik ve stajyer personelin ücreti farklı hesaplanır; bu fark kalıtım ve çok biçimlilikle çözülmüştür.
+
+## Yönerge gereksinimlerinin karşılığı
+
+| Yönergede istenen | Projedeki karşılığı |
 |---|---|
-| **Personel ve özlük** | Personel kaydı, yedi adımlı yeni personel sihirbazı, özlük bilgileri, belgeler |
-| **Çalışma takibi** | QR kodla giriş-çıkış, mola, vardiya planı, izin, izin takvimi, mesai, puantaj |
-| **Bordro** | Brütten nete hesap, yasal kesintiler, işveren maliyeti, bordro fişi |
-| **Zimmet** | Demirbaş kaydı, teslim, iade, zimmet tutanağı |
-| **Güvenlik** | Yedi görev rolü, cihaz onayı, konum denetimi, şüpheli işlem takibi |
-| **Raporlama** | Özet paneli, grafikler, PDF ve Excel çıktıları |
-| **Entegrasyon** | Yalnızca aynı bilgisayardan erişilen REST API, imzalı webhook |
+| C# masaüstü uygulaması | .NET 10, Windows Forms |
+| DevExpress arayüzü | Tablo, grafik, takvim, sihirbaz ve rapor bileşenleri |
+| Access dışında veritabanı | SQL Server LocalDB, [18 ilişkili tablo](#veritabanı) |
+| Ekleme, listeleme, güncelleme, silme | Ortak [`SqlDepo<T>`](PersonelTakip/PersonelTakip.Data/SqlDepo.cs) sınıfı |
+| Nesne tabanlı programlama | [Sınıf yapısı ve ilkeler](#nesne-tabanlı-tasarım) |
+| Katmanlı yapı | [Arayüz, iş kuralları ve veri erişimi ayrı projelerde](#mimari) |
+| Girdi doğrulama ve hata mesajları | `IsKuraliException` ve ekranda Türkçe uyarılar |
+| Yapay zekâ | [Asistan, Dönem Analizi ve metin komutları](#yapay-zekâ) |
+| Raporlama ve dışa aktarma | PDF ve Excel; [örnek çıktılar](teslim/ciktilar) |
+| Yazılı rapor | [NTP-Rapor-Personel-Takip.docx](teslim/NTP-Rapor-Personel-Takip.docx) |
 
-Uygulamanın ürettiği örnek PDF'ler [teslim/ciktilar](teslim/ciktilar) klasöründedir.
+## Teknolojiler
 
-## Ekran görüntüleri
-
-Görüntülerdeki kişiler, uygulamanın ürettiği örnek verilerdir.
-
-| Giriş-çıkış | Vardiya planı |
+| Teknoloji | Kullanım amacı |
 |---|---|
-| ![Giriş-çıkış ekranı](docs/gorseller/giris-cikis.png) | ![Vardiya planı ekranı](docs/gorseller/vardiya-plani.png) |
-| **Bordro** | **Raporlar** |
-| ![Bordro ekranı](docs/gorseller/bordro.png) | ![Raporlar ekranı](docs/gorseller/raporlar.png) |
-| **Şube konumu ve izinli alan** | **Dönem Analizi** |
-| ![Şube ayarları ekranı](docs/gorseller/sube-ayarlari.png) | ![Dönem Analizi ekranı](docs/gorseller/donem-analizi.png) |
+| C#, .NET 10, Windows Forms | Uygulama |
+| DevExpress WinForms 26.1.6 | Arayüz, tablolar, grafikler ve raporlar |
+| SQL Server LocalDB, ADO.NET | Veritabanı ve parametreli SQL sorguları |
+| Anthropic SDK, Microsoft.Extensions.AI | Yapay zekâ bağlantıları |
+| ZXing.Net | QR kod okuma |
+| xUnit | Birim testleri |
+| Inno Setup 6 | Kurulum dosyası |
 
-## Yapay zekâ
+## Mimari
 
-<img src="docs/gorseller/asistan.png" alt="Asistan sohbet penceresi" width="280" align="right">
+```mermaid
+flowchart LR
+    UI["PersonelTakip.UI<br/>Formlar, ekranlar, raporlar"] --> Core["PersonelTakip.Core<br/>Varlıklar, iş kuralları, yapay zekâ araçları"]
+    UI --> Data["PersonelTakip.Data<br/>Veritabanı ve depo sınıfları"]
+    Data --> Core
+    Data --> DB[("SQL Server LocalDB")]
+    Tests["PersonelTakip.Tests<br/>Birim testleri"] --> Core
+```
 
-- **Asistan:** "Bu ay en çok geç kalan 5 kişi kim?" gibi soruları kayıtlara bakarak yanıtlar. Yalnızca okur ve kullanıcının yetkisini aşamaz.
-- **Dönem Analizi:** devamsızlık, geç kalma, mola aşımı, şüpheli kayıt ve fazla mesai sınırını kurallarla bulur. Yapay zekâ yalnızca bu bulguları yönetici raporuna dönüştürür.
-- **Metin komutları:** metin kutularında düzeltme, kısaltma, özetleme ve çeviri.
+- **UI** yalnızca ekranı yönetir; iş kuralı içermez.
+- **Core** varlıkları ve kuralları tutar. Veritabanını tanımaz, yalnızca [`IDepo<T>`](PersonelTakip/PersonelTakip.Core/IDepo.cs) arayüzünü bilir.
+- **Data** bu arayüzü SQL Server için uygular.
+- **Tests** kuralları veritabanı olmadan dener.
 
-Claude, Grok veya bilgisayarda çalışan Ollama kullanılabilir.
+## Veritabanı
 
-**Gizlilik:** Veri bilgisayarın dışına gönderilmeden önce kullanıcıdan onay alınır. TC kimlik numarası ve IBAN gönderilmez.
+Veritabanı ve tablolar ilk açılışta [`Veritabani`](PersonelTakip/PersonelTakip.Data/Veritabani.cs) sınıfı tarafından oluşturulur. 18 tablo, 16 yabancı anahtarla birbirine bağlıdır.
 
-<br clear="both">
+![Veritabanı ER diyagramı](docs/gorseller/er-diyagrami.png)
 
-## Roller ve yetkiler
-
-| Rol | Eriştiği kayıtlar | Başlıca işleri |
-|---|---|---|
-| Yönetici | Herkes | Bütün işlemler, tanımlar ve ayarlar |
-| İnsan kaynakları | Herkes | Personel, özlük, onaylar, zimmet, bordro ve hesaplar |
-| Muhasebe | Herkes | Ücret, puantaj ve bordroyu yalnızca okur |
-| Şube müdürü | Kendi şubesi | Personel, onaylar, vardiya, zimmet ve bordro |
-| Departman müdürü | Kendi departmanı | İzin ve mesai onayı, vardiya, puantaj |
-| Vardiya amiri | Kendi şubesi | Giriş-çıkış düzeltme, vardiya, puantaj |
-| Personel | Kendisi | Kendi giriş-çıkışı, talepleri ve bordrosu |
-
-Yetki yalnızca ekranda gizlenmez, veri katmanında da uygulanır. Ayrıntılı tablo: [docs/yetki-rolleri.md](docs/yetki-rolleri.md)
+- Merkezde `Personel` tablosu vardır; izin, giriş-çıkış, mesai, vardiya ve zimmet kayıtları ona bağlanır.
+- Üç personel türü tek tabloda tutulur, `Tur` kolonu hangi sınıfın üretileceğini belirler.
+- Değerler SQL metnine eklenmez, parametreyle gönderilir. Bu, SQL enjeksiyonunu önler.
+- Şifrelerin kendisi değil, PBKDF2 (SHA-256) özeti saklanır.
 
 ## Nesne tabanlı tasarım
 
@@ -106,13 +115,17 @@ classDiagram
 | İlke | Projedeki karşılığı |
 |---|---|
 | **Soyutlama** | `Varlik`, `Personel` ve `Izin` soyut sınıflardır |
-| **Kapsülleme** | Kurallar sınıfın içindedir; hatalı değer `IsKuraliException` ile reddedilir |
+| **Kapsülleme** | Doğrulama sınıfın içindedir; boş ad veya negatif ücret nesneye giremez |
 | **Kalıtım** | Personel türleri ortak alanları `Personel` sınıfından alır |
 | **Çok biçimlilik** | `MaasHesapla()` her personel türünde farklı çalışır |
 | **Arayüz ve generic** | Servisler verilere `IDepo<T>` üzerinden erişir |
 | **Fabrika deseni** | `PersonelFabrikasi`, türe göre doğru nesneyi üretir |
+| **İstisna yönetimi** | İş kuralı ihlali `IsKuraliException` ile bildirilir; ekran bunu anlaşılır bir uyarıya çevirir |
+| **Koleksiyonlar** | Kayıtlar `List<T>`, kolon değerleri `Dictionary<string, object?>` ile taşınır |
 
-Çok biçimliliğe örnek:
+### Çok biçimliliğe örnek
+
+Bordro, personelin türünü sormaz; her nesne kendi hesabını yapar.
 
 ```csharp
 // TamZamanliPersonel: aylık ücret sabittir
@@ -130,33 +143,61 @@ protected override decimal UcretHesapla(decimal saat)
 protected override decimal UcretHesapla(decimal gun) => BirimUcret * gun;
 ```
 
-## Mimari ve veritabanı
+## Uygulamanın tanıtımı
 
-```mermaid
-flowchart LR
-    UI["PersonelTakip.UI<br/>Formlar, ekranlar, raporlar"] --> Core["PersonelTakip.Core<br/>Varlıklar, iş kuralları, yapay zekâ araçları"]
-    UI --> Data["PersonelTakip.Data<br/>Veritabanı ve depo sınıfları"]
-    Data --> Core
-    Data --> DB[("SQL Server LocalDB")]
-    Tests["PersonelTakip.Tests<br/>Birim testleri"] --> Core
-```
+### Özellikler
 
-| Teknoloji | Kullanım amacı |
+| Alan | Neler yapılır |
 |---|---|
-| C#, .NET 10, Windows Forms | Uygulama |
-| DevExpress WinForms 26.1.6 | Arayüz, tablolar, grafikler ve raporlar |
-| SQL Server LocalDB, ADO.NET | Veritabanı ve parametreli SQL sorguları |
-| Anthropic SDK, Microsoft.Extensions.AI | Yapay zekâ bağlantıları |
-| ZXing.Net | QR kod okuma |
-| xUnit | Birim testleri |
-| Inno Setup 6 | Kurulum dosyası |
+| **Personel ve özlük** | Personel kaydı, yedi adımlı yeni personel sihirbazı, özlük bilgileri, belgeler |
+| **Çalışma takibi** | QR kodla giriş-çıkış, mola, vardiya planı, izin, izin takvimi, mesai, puantaj |
+| **Bordro** | Brütten nete hesap, yasal kesintiler, işveren maliyeti, bordro fişi |
+| **Zimmet** | Demirbaş kaydı, teslim, iade, zimmet tutanağı |
+| **Güvenlik** | Yedi görev rolü, cihaz onayı, konum denetimi, şüpheli işlem takibi |
+| **Raporlama** | Özet paneli, grafikler, PDF ve Excel çıktıları |
+| **Entegrasyon** | Yalnızca aynı bilgisayardan erişilen REST API, imzalı webhook |
 
-<details>
-<summary><b>Veritabanı ER diyagramı (18 tablo)</b></summary>
+Uygulamanın ürettiği örnek PDF'ler [teslim/ciktilar](teslim/ciktilar) klasöründedir.
 
-![Veritabanı ER diyagramı](docs/gorseller/er-diyagrami.png)
+### Ekran görüntüleri
 
-</details>
+Görüntülerdeki kişiler, uygulamanın ürettiği örnek verilerdir.
+
+| Giriş-çıkış | Vardiya planı |
+|---|---|
+| ![Giriş-çıkış ekranı](docs/gorseller/giris-cikis.png) | ![Vardiya planı ekranı](docs/gorseller/vardiya-plani.png) |
+| **Bordro** | **Raporlar** |
+| ![Bordro ekranı](docs/gorseller/bordro.png) | ![Raporlar ekranı](docs/gorseller/raporlar.png) |
+| **Şube konumu ve izinli alan** | **Dönem Analizi** |
+| ![Şube ayarları ekranı](docs/gorseller/sube-ayarlari.png) | ![Dönem Analizi ekranı](docs/gorseller/donem-analizi.png) |
+
+### Roller ve yetkiler
+
+| Rol | Eriştiği kayıtlar | Başlıca işleri |
+|---|---|---|
+| Yönetici | Herkes | Bütün işlemler, tanımlar ve ayarlar |
+| İnsan kaynakları | Herkes | Personel, özlük, onaylar, zimmet, bordro ve hesaplar |
+| Muhasebe | Herkes | Ücret, puantaj ve bordroyu yalnızca okur |
+| Şube müdürü | Kendi şubesi | Personel, onaylar, vardiya, zimmet ve bordro |
+| Departman müdürü | Kendi departmanı | İzin ve mesai onayı, vardiya, puantaj |
+| Vardiya amiri | Kendi şubesi | Giriş-çıkış düzeltme, vardiya, puantaj |
+| Personel | Kendisi | Kendi giriş-çıkışı, talepleri ve bordrosu |
+
+Yetki yalnızca ekranda gizlenmez, veri katmanında da uygulanır. Ayrıntılı tablo: [docs/yetki-rolleri.md](docs/yetki-rolleri.md)
+
+## Yapay zekâ
+
+<img src="docs/gorseller/asistan.png" alt="Asistan sohbet penceresi" width="280" align="right">
+
+- **Asistan:** "Bu ay en çok geç kalan 5 kişi kim?" gibi soruları kayıtlara bakarak yanıtlar. Yalnızca okur ve kullanıcının yetkisini aşamaz.
+- **Dönem Analizi:** devamsızlık, geç kalma, mola aşımı, şüpheli kayıt ve fazla mesai sınırını kurallarla bulur. Yapay zekâ yalnızca bu bulguları yönetici raporuna dönüştürür.
+- **Metin komutları:** metin kutularında düzeltme, kısaltma, özetleme ve çeviri.
+
+Claude, Grok veya bilgisayarda çalışan Ollama kullanılabilir.
+
+**Gizlilik:** Veri bilgisayarın dışına gönderilmeden önce kullanıcıdan onay alınır. TC kimlik numarası ve IBAN gönderilmez.
+
+<br clear="both">
 
 ## Kurulum ve çalıştırma
 
